@@ -1,0 +1,65 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "name": "Header",
+  "type": "header",
+  "sections": {
+    "announcement": {
+      "type": "bc-announcement",
+      "settings": {
+        "text": "Free shipping on 3+ bars"
+      }
+    },
+    "header": {
+      "type": "bc-header",
+      "blocks": {
+        "link_1": {
+          "type": "link",
+          "settings": {
+            "label": "Our Story",
+            "href": "/pages/our-story"
+          }
+        },
+        "link_2": {
+          "type": "link",
+          "settings": {
+            "label": "Socials",
+            "href": "/pages/socials"
+          }
+        },
+        "link_3": {
+          "type": "link",
+          "settings": {
+            "label": "FAQs",
+            "href": "/pages/faqs"
+          }
+        },
+        "link_4": {
+          "type": "link",
+          "settings": {
+            "label": "Contact",
+            "href": "/pages/contact"
+          }
+        }
+      },
+      "block_order": [
+        "link_1",
+        "link_2",
+        "link_3",
+        "link_4"
+      ],
+      "settings": {}
+    }
+  },
+  "order": [
+    "announcement",
+    "header"
+  ]
+}

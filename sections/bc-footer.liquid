@@ -1,0 +1,433 @@
+{%- liquid
+  assign bc_product = settings.bc_product
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+  assign mf = bc_product.metafields.custom
+  assign policies = shop.policies
+  comment
+    Melted chocolate along the top edge. Blobs: x %, radius px, (unused), (unused), (unused), 1 = desktop only.
+    Drops: x %, seconds per drop, start offset s, 1 = desktop only.
+  endcomment
+  assign melt_blobs = '2,30,8.5,-1,-14,0|8,22,7,-3,-18,1|14,36,9.5,-5,-12,0|21,26,7.8,-2,-20,1|28,40,10,-6,-14,0|35,24,8.2,-4,-18,1|42,32,9,-1.5,-16,0|49,28,7.4,-3.5,-22,1|56,38,10.5,-7,-12,0|63,24,8,-2.5,-18,1|70,34,9.2,-5.5,-15,0|77,26,7.6,-1,-20,1|84,36,9.8,-4.5,-13,0|91,24,8.4,-6,-19,1|98,30,8.8,-2,-14,0' | split: '|'
+  assign melt_drops = '24,11,-2,0|61,13,-8,0|86,12,-5,1' | split: '|'
+-%}
+<footer class="bc-footer">
+  {%- if section.settings.show_melt -%}
+    {%- comment -%} A still, melted edge along the top (drawn once), and now and then a drop falls in (assets/bc-motion.css). {%- endcomment -%}
+    <div class="bc-melt" data-bc-melt aria-hidden="true">
+      <svg class="bc-melt__svg" xmlns="http://www.w3.org/2000/svg" focusable="false">
+        <defs>
+          <filter
+            id="BcMelt-{{ section.id }}"
+            filterUnits="userSpaceOnUse"
+            x="-5%"
+            y="-60%"
+            width="110%"
+            height="220%"
+            color-interpolation-filters="sRGB"
+          >
+            <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="soft"/>
+            <feColorMatrix in="soft" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9"/>
+          </filter>
+        </defs>
+        <g filter="url(#BcMelt-{{ section.id }})">
+          <rect x="-5%" y="60%" width="110%" height="60%"/>
+          {%- for blob in melt_blobs -%}
+            {%- assign b = blob | split: ',' -%}
+            <circle
+              class="bc-melt__blob{% if b[5] == '1' %} bc-melt__wide{% endif %}"
+              cx="{{ b[0] }}%"
+              cy="66%"
+              r="{{ b[1] }}"
+            />
+          {%- endfor -%}
+        </g>
+      </svg>
+      {%- for drop in melt_drops -%}
+        {%- assign d = drop | split: ',' -%}
+        <span
+          class="bc-melt__drop{% if d[3] == '1' %} bc-melt__wide{% endif %}"
+          style="--x: {{ d[0] }}%; --d: {{ d[1] }}s; --delay: {{ d[2] }}s;"
+        ></span>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+  <div class="bc-container bc-footer__grid">
+    <div class="bc-footer__brand">
+      <a href="{{ routes.root_url }}" class="bc-footer__wordmark">
+        {%- if section.settings.logo_asset != blank -%}
+          <img
+            src="{{ section.settings.logo_asset | asset_url }}"
+            class="bc-footer__logo"
+            alt="{{ section.settings.wordmark | default: shop.name | escape }}"
+            width="700"
+            height="385"
+            loading="lazy"
+          >
+        {%- else -%}
+          {{- section.settings.wordmark | default: shop.name | escape -}}
+        {%- endif -%}
+      </a>
+      {%- if section.settings.tagline != blank -%}
+        <p class="bc-footer__tagline">{{ section.settings.tagline | escape }}</p>
+      {%- endif -%}
+
+      {%- if section.settings.show_newsletter -%}
+        <div class="bc-footer__newsletter">
+          <h2 class="bc-footer__heading">{{ section.settings.newsletter_heading | escape }}</h2>
+          {%- if section.settings.newsletter_text != blank -%}
+            <p class="bc-footer__muted">{{ section.settings.newsletter_text | escape }}</p>
+          {%- endif -%}
+          {%- form 'customer', id: 'BcNewsletter', class: 'bc-newsletter' -%}
+            <input type="hidden" name="contact[tags]" value="newsletter">
+            <div class="bc-newsletter__row">
+              <label class="visually-hidden" for="BcNewsletter-email">{{ 'newsletter.label' | t }}</label>
+              <input
+                id="BcNewsletter-email"
+                class="bc-newsletter__input"
+                type="email"
+                name="contact[email]"
+                value="{{ form.email }}"
+                autocomplete="email"
+                autocorrect="off"
+                autocapitalize="off"
+                placeholder="{{ 'newsletter.label' | t }}"
+                required
+                {% if form.errors %}
+                  aria-invalid="true" aria-describedby="BcNewsletter-error"
+                {% elsif form.posted_successfully? %}
+                  aria-describedby="BcNewsletter-success"
+                {% endif %}
+              >
+              <button type="submit" class="bc-btn bc-btn--inverse bc-btn--md" name="commit">
+                <span class="bc-btn__label">{{ section.settings.newsletter_button | escape }}</span>
+              </button>
+            </div>
+            {%- if form.errors -%}
+              <p id="BcNewsletter-error" class="bc-newsletter__msg" role="alert">{{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}</p>
+            {%- elsif form.posted_successfully? -%}
+              <p id="BcNewsletter-success" class="bc-newsletter__msg" role="status" tabindex="-1" autofocus>{{ 'newsletter.success' | t }}</p>
+            {%- endif -%}
+          {%- endform -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <nav class="bc-footer__nav" aria-label="Footer">
+      <h2 class="bc-footer__heading">{{ section.settings.links_heading | escape }}</h2>
+      <ul class="bc-footer__links" role="list">
+        {%- for block in section.blocks -%}
+          <li {{ block.shopify_attributes }}>
+            <a href="{{ block.settings.href | escape }}" class="bc-footer__link" data-bc-anchor>{{ block.settings.label | escape }}</a>
+          </li>
+        {%- endfor -%}
+        {%- if section.settings.show_policies -%}
+          {%- for policy in policies -%}
+            {%- if policy != blank -%}
+              <li><a href="{{ policy.url }}" class="bc-footer__link">{{ policy.title | escape }}</a></li>
+            {%- endif -%}
+          {%- endfor -%}
+        {%- endif -%}
+      </ul>
+      {%- if section.settings.show_policies and policies.size == 0 and settings.bc_show_placeholders -%}
+        <p class="bc-footer__muted">{%- render 'bc-todo', text: 'add Shipping, Refund, Privacy and Terms in Settings → Policies' -%}</p>
+      {%- endif -%}
+
+      <ul class="bc-footer__social" role="list">
+        {%- for i in (1..4) -%}
+          {%- liquid
+            case i
+              when 1
+                assign s_url = settings.social_instagram_link
+                assign s_icon = section.settings.icon_instagram
+                assign s_name = 'Instagram'
+                assign s_svg = 'icon-instagram.svg'
+              when 4
+                assign s_url = settings.social_facebook_link
+                assign s_icon = blank
+                assign s_name = 'Facebook'
+                assign s_svg = 'icon-facebook.svg'
+              when 2
+                assign s_url = settings.social_youtube_link
+                assign s_icon = section.settings.icon_youtube
+                assign s_name = 'YouTube'
+                assign s_svg = 'icon-youtube.svg'
+              when 3
+                assign s_url = settings.social_twitter_link
+                assign s_icon = section.settings.icon_x
+                assign s_name = 'X'
+                assign s_svg = 'icon-twitter.svg'
+            endcase
+          -%}
+          {%- if s_url != blank or settings.bc_show_placeholders -%}
+            {%- capture s_inner -%}
+              {%- if s_icon != blank -%}
+                {{ s_icon | image_url: width: 96 | image_tag: width: 32, height: 32, loading: 'lazy', alt: '' }}
+              {%- else -%}
+                <span class="svg-wrapper" aria-hidden="true">{{ s_svg | inline_asset_content }}</span>
+              {%- endif -%}
+            {%- endcapture -%}
+            <li>
+              {%- if s_url != blank -%}
+                <a href="{{ s_url }}" class="bc-footer__social-link bc-doodle" target="_blank" rel="noopener">
+                  {{- s_inner -}}
+                  <span class="visually-hidden">{{ s_name }} (opens in a new tab)</span>
+                </a>
+              {%- else -%}
+                <span
+                  class="bc-footer__social-link bc-footer__social-link--todo"
+                  title="[PLACEHOLDER] {{ s_name }} URL: Theme settings → Social media"
+                >
+                  {{- s_inner -}}
+                  <span class="visually-hidden">{{ s_name }}: link not set yet</span>
+                </span>
+              {%- endif -%}
+            </li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </nav>
+
+    {%- liquid
+      assign has_fine_print = settings.bc_show_placeholders
+      if settings.bc_fssai_license != blank or settings.bc_fssai_logo != blank or mf.manufacturer.value != blank or mf.marketer.value != blank or settings.bc_customer_care != blank
+        assign has_fine_print = true
+      endif
+    -%}
+    {%- if has_fine_print -%}
+    <div class="bc-footer__legal">
+      <h2 class="bc-footer__heading">{{ section.settings.legal_heading | escape }}</h2>
+      {%- if settings.bc_fssai_license != blank or settings.bc_fssai_logo != blank or settings.bc_show_placeholders -%}
+      <div class="bc-footer__fssai">
+        {%- if settings.bc_fssai_logo != blank -%}
+          {{-
+            settings.bc_fssai_logo
+            | image_url: width: 160
+            | image_tag: height: 32, loading: 'lazy', alt: 'FSSAI', class: 'bc-footer__fssai-logo'
+          -}}
+        {%- else -%}
+          <span class="bc-slot bc-slot--empty bc-slot--logo bc-footer__fssai-ph" style="--bc-slot-ratio: 5 / 2;" aria-hidden="true">
+            <span class="bc-slot__label">FSSAI LOGO</span>
+          </span>
+        {%- endif -%}
+        <p>
+          FSSAI Lic. No.
+          {% if settings.bc_fssai_license != blank -%}
+            {{ settings.bc_fssai_license | escape }}
+          {%- else -%}
+            {%- render 'bc-todo', text: 'licence no.' -%}
+          {%- endif %}
+        </p>
+      </div>
+      {%- endif -%}
+      <dl class="bc-footer__dl">
+        {%- if mf.manufacturer.value != blank or settings.bc_show_placeholders -%}
+        <dt>Manufactured by</dt>
+        <dd>
+          {%- if mf.manufacturer.value != blank -%}
+            {{ mf.manufacturer.value | escape | newline_to_br }}
+          {%- else -%}
+            {%- render 'bc-todo', text: 'name, address, FSSAI Lic. No.' -%}
+          {%- endif -%}
+        </dd>
+        {%- endif -%}
+        {%- if mf.marketer.value != blank or settings.bc_show_placeholders -%}
+        <dt>Marketed by</dt>
+        <dd>
+          {%- if mf.marketer.value != blank -%}
+            {{ mf.marketer.value | escape | newline_to_br }}
+          {%- else -%}
+            {%- render 'bc-todo', text: 'Barre Cacao, address, FSSAI Lic. No.' -%}
+          {%- endif -%}
+        </dd>
+        {%- endif -%}
+        {%- if settings.bc_customer_care != blank or settings.bc_show_placeholders -%}
+        <dt>Customer care</dt>
+        <dd>
+          {%- if settings.bc_customer_care != blank -%}
+            {{ settings.bc_customer_care | escape | newline_to_br }}
+          {%- else -%}
+            {%- render 'bc-todo', text: 'email / phone' -%}
+          {%- endif -%}
+        </dd>
+        {%- endif -%}
+      </dl>
+    </div>
+    {%- endif -%}
+  </div>
+
+  <div class="bc-container bc-footer__base">
+    <p>{{ section.settings.copyright | escape }}</p>
+    {%- if section.settings.show_payment_icons and shop.enabled_payment_types.size > 0 -%}
+      <ul class="bc-footer__pay" role="list" aria-label="{{ 'sections.footer.payment' | t }}">
+        {%- for type in shop.enabled_payment_types -%}
+          <li>{{ type | payment_type_svg_tag: class: 'icon icon--full-color' }}</li>
+        {%- endfor -%}
+      </ul>
+    {%- endif -%}
+  </div>
+
+  {%- if section.settings.show_mega_wordmark -%}
+    <div class="bc-container bc-footer__mega" aria-hidden="true" data-bc-reveal>
+      <img
+        src="{{ 'bc-logo-horizontal-cream.png' | asset_url }}"
+        alt=""
+        width="960"
+        height="126"
+        loading="lazy"
+        decoding="async"
+      >
+    </div>
+  {%- endif -%}
+</footer>
+
+{% schema %}
+{
+  "name": "BC · Footer",
+  "class": "bc-footer-section",
+  "enabled_on": {
+    "groups": [
+      "footer"
+    ]
+  },
+  "max_blocks": 8,
+  "settings": [
+    {
+      "type": "text",
+      "id": "wordmark",
+      "label": "Wordmark",
+      "default": "Barre Cacao"
+    },
+    {
+      "type": "text",
+      "id": "logo_asset",
+      "label": "Built-in logo (theme file)",
+      "default": "bc-logo-stacked-cream.png",
+      "info": "Clear it to show the text wordmark instead."
+    },
+    {
+      "type": "text",
+      "id": "tagline",
+      "label": "Tagline",
+      "default": "Dark chocolate for people who read the back."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_melt",
+      "label": "Melted chocolate along the top edge",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_mega_wordmark",
+      "label": "Big Barre Cacao name across the bottom",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Newsletter"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_newsletter",
+      "label": "Show newsletter signup",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "newsletter_heading",
+      "label": "Heading",
+      "default": "The occasional email"
+    },
+    {
+      "type": "text",
+      "id": "newsletter_text",
+      "label": "Text",
+      "default": "Restocks, new batches, the odd joke. No spam."
+    },
+    {
+      "type": "text",
+      "id": "newsletter_button",
+      "label": "Button",
+      "default": "Sign up"
+    },
+    {
+      "type": "header",
+      "content": "Links"
+    },
+    {
+      "type": "text",
+      "id": "links_heading",
+      "label": "Links heading",
+      "default": "Around here"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_policies",
+      "label": "Add Shopify policy pages",
+      "default": true,
+      "info": "Shipping, Refund, Privacy, Terms (Settings → Policies)."
+    },
+    {
+      "type": "image_picker",
+      "id": "icon_instagram",
+      "label": "Instagram icon (hand-drawn)"
+    },
+    {
+      "type": "image_picker",
+      "id": "icon_youtube",
+      "label": "YouTube icon (hand-drawn)"
+    },
+    {
+      "type": "image_picker",
+      "id": "icon_x",
+      "label": "X icon (hand-drawn)",
+      "info": "Profile URLs live in Theme settings → Social media."
+    },
+    {
+      "type": "header",
+      "content": "Legal"
+    },
+    {
+      "type": "text",
+      "id": "legal_heading",
+      "label": "Legal heading",
+      "default": "The fine print",
+      "info": "FSSAI, customer care: Theme settings → Barre Cacao. Manufacturer/marketer: product metafields."
+    },
+    {
+      "type": "text",
+      "id": "copyright",
+      "label": "Copyright line",
+      "default": "© Barre Cacao 2026"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_payment_icons",
+      "label": "Show payment icons",
+      "default": true
+    }
+  ],
+  "blocks": [
+    {
+      "type": "link",
+      "name": "Link",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Label",
+          "default": "Shop"
+        },
+        {
+          "type": "text",
+          "id": "href",
+          "label": "Link to",
+          "default": "/#buy"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,95 @@
+{%- doc -%}
+  Image slot. Renders the merchant's image, or, when it's empty, a dashed
+  placeholder box at the right aspect ratio with a small label.
+
+  @param {image} [image] - image_picker value
+  @param {string} label - placeholder label, e.g. "PACKAGING – front of bar (approx 3:4)"
+  @param {string} [ratio] - CSS aspect-ratio, e.g. "3 / 4" (default "1 / 1")
+  @param {string} [alt] - fallback alt text when the image has none
+  @param {string} [sizes] - sizes attribute for the responsive image
+  @param {string} [widths] - comma list of widths for srcset
+  @param {string} [loading] - "lazy" (default) or "eager"
+  @param {string} [fit] - "contain" (default) or "cover"
+  @param {string} [kind] - "packaging" | "mascot" | "doodle" | "logo" (styling hook)
+  @param {string} [class] - extra classes
+  @param {boolean} [decorative] - true = hidden from assistive tech (alt="")
+  @param {boolean} [high_priority] - adds fetchpriority="high" (above-the-fold art)
+  @param {string} [asset] - built-in art (theme asset file) shown when no image is picked.
+    Raster files named "*-800.*" get a "*-1600.*" srcset partner automatically.
+  @param {string} [asset_alt] - alt text for the built-in art
+{%- enddoc -%}
+{%- liquid
+  assign slot_ratio = ratio | default: '1 / 1'
+  assign slot_loading = loading | default: 'lazy'
+  assign slot_fit = fit | default: 'contain'
+  assign slot_kind = kind | default: 'art'
+  assign slot_sizes = sizes | default: '(min-width: 990px) 50vw, 100vw'
+  assign slot_widths = widths | default: '240, 360, 540, 720, 900, 1080, 1440, 1800'
+  assign slot_alt = alt | default: label
+  if decorative
+    assign slot_alt = ''
+  elsif image.alt != blank
+    assign slot_alt = image.alt
+  endif
+  assign slot_priority = 'auto'
+  if high_priority
+    assign slot_priority = 'high'
+  endif
+-%}
+{%- if image != blank -%}
+  <div
+    class="bc-slot bc-slot--filled bc-slot--{{ slot_kind }} bc-slot--{{ slot_fit }} {{ class }}"
+    style="--bc-slot-ratio: {{ slot_ratio }};"
+  >
+    {{-
+      image
+      | image_url: width: 1800
+      | image_tag:
+        class: 'bc-slot__img',
+        loading: slot_loading,
+        fetchpriority: slot_priority,
+        sizes: slot_sizes,
+        widths: slot_widths,
+        alt: slot_alt
+    -}}
+  </div>
+{%- elsif asset != blank -%}
+  {%- liquid
+    assign asset_large = asset | replace: '-800.', '-1600.'
+    assign built_in_alt = asset_alt | default: slot_alt
+    if decorative
+      assign built_in_alt = ''
+    endif
+  -%}
+  <div
+    class="bc-slot bc-slot--filled bc-slot--{{ slot_kind }} bc-slot--{{ slot_fit }} {{ class }}"
+    style="--bc-slot-ratio: {{ slot_ratio }};"
+  >
+    <img
+      class="bc-slot__img"
+      src="{{ asset | asset_url }}"
+      {% if asset_large != asset %}
+        srcset="{{ asset | asset_url }} 800w, {{ asset_large | asset_url }} 1600w"
+        sizes="{{ slot_sizes }}"
+      {% endif %}
+      alt="{{ built_in_alt | escape }}"
+      width="800"
+      height="800"
+      loading="{{ slot_loading }}"
+      fetchpriority="{{ slot_priority }}"
+      decoding="async"
+    >
+  </div>
+{%- else -%}
+  <div
+    class="bc-slot bc-slot--empty bc-slot--{{ slot_kind }} {{ class }}"
+    style="--bc-slot-ratio: {{ slot_ratio }};"
+    {% if decorative %}
+      aria-hidden="true"
+    {% else %}
+      role="img" aria-label="{{ slot_alt | escape }}"
+    {% endif %}
+  >
+    <span class="bc-slot__label" aria-hidden="true">{{ label }}</span>
+  </div>
+{%- endif -%}

@@ -1,0 +1,101 @@
+{%- liquid
+  assign bc_product = section.settings.product
+  if bc_product == blank and request.page_type == 'product'
+    assign bc_product = product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+
+  assign show_here = true
+  if section.settings.only_home_product and request.page_type != 'index' and request.page_type != 'product'
+    assign show_here = false
+  endif
+  assign title = section.settings.title | default: bc_product.title
+-%}
+{%- if show_here and bc_product != blank -%}
+  <aside class="bc-sticky" data-bc-sticky aria-label="Quick buy" hidden>
+    <div class="bc-sticky__thumb">
+      {%- render 'bc-slot',
+        image: section.settings.thumbnail,
+        label: 'PACK',
+        asset: section.settings.thumbnail_asset,
+        fit: 'cover',
+        ratio: '1 / 1',
+        kind: 'packaging',
+        sizes: '56px',
+        widths: '56, 112, 168',
+        decorative: true
+      -%}
+    </div>
+    <div class="bc-sticky__info">
+      <p class="bc-sticky__title">{{ title | escape }}</p>
+      {%- render 'bc-price', product: bc_product, hide_tax_note: true, class: 'bc-price--sm' -%}
+    </div>
+    {%- render 'bc-buy-form',
+      product: bc_product,
+      form_id: 'BcBuy-sticky',
+      label: section.settings.buy_label,
+      size: 'md'
+    -%}
+  </aside>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BC · Sticky buy bar",
+  "class": "bc-sticky-section",
+  "enabled_on": {
+    "groups": [
+      "footer"
+    ]
+  },
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "Phones only. Appears once the hero scrolls away and hides while a buy box is on screen."
+    },
+    {
+      "type": "image_picker",
+      "id": "thumbnail",
+      "label": "Thumbnail (packaging front)",
+      "info": "Square crop."
+    },
+    {
+      "type": "text",
+      "id": "thumbnail_asset",
+      "label": "Built-in thumbnail (theme file)",
+      "default": "bc-front-cream-thumb.webp",
+      "info": "Shown when no image is picked above. Clear it to show the empty placeholder."
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Short product name",
+      "default": "70% Dark + Hazelnut",
+      "info": "Leave empty to use the product title."
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Button label",
+      "default": "Buy"
+    },
+    {
+      "type": "checkbox",
+      "id": "only_home_product",
+      "label": "Only on home and product pages",
+      "default": true
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Leave empty to use Theme settings → Barre Cacao."
+    }
+  ]
+}
+{% endschema %}

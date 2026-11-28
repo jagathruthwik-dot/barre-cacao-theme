@@ -1,0 +1,55 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "name": "Footer",
+  "type": "footer",
+  "sections": {
+    "footer": {
+      "type": "bc-footer",
+      "blocks": {
+        "link_1": {
+          "type": "link",
+          "settings": {
+            "label": "Shop",
+            "href": "/#buy"
+          }
+        },
+        "link_2": {
+          "type": "link",
+          "settings": {
+            "label": "FAQ",
+            "href": "/#faq"
+          }
+        },
+        "link_3": {
+          "type": "link",
+          "settings": {
+            "label": "Contact",
+            "href": "/pages/contact"
+          }
+        }
+      },
+      "block_order": [
+        "link_1",
+        "link_2",
+        "link_3"
+      ],
+      "settings": {}
+    },
+    "sticky": {
+      "type": "bc-sticky-buy",
+      "settings": {}
+    }
+  },
+  "order": [
+    "footer",
+    "sticky"
+  ]
+}

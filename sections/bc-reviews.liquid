@@ -1,0 +1,207 @@
+{%- liquid
+  assign review_count = 0
+  assign press_count = 0
+  for block in section.blocks
+    if block.type == 'review' and block.settings.text != blank
+      assign review_count = review_count | plus: 1
+    elsif block.type == 'press' and block.settings.quote != blank
+      assign press_count = press_count | plus: 1
+    endif
+  endfor
+  assign has_content = false
+  if review_count > 0 or press_count > 0
+    assign has_content = true
+  endif
+-%}
+{%- if section.settings.enabled and has_content -%}
+  <section
+    id="{{ section.settings.anchor | default: 'reviews' | handleize }}"
+    class="bc-section bc-surface bc-surface--{{ section.settings.background }} bc-reviews"
+    aria-labelledby="BcReviewsTitle-{{ section.id }}"
+  >
+    <div class="bc-container">
+      <header class="bc-section__head" data-bc-reveal>
+        <h2 id="BcReviewsTitle-{{ section.id }}" class="bc-display bc-display--l">{{ section.settings.heading | escape }}</h2>
+      </header>
+
+      {%- if press_count > 0 -%}
+        <ul class="bc-reviews__press" role="list">
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'press' and block.settings.quote != blank -%}
+              <li class="bc-reviews__press-item" data-bc-reveal {{ block.shopify_attributes }}>
+                <figure>
+                  <blockquote class="bc-reviews__quote">“{{ block.settings.quote | escape }}”</blockquote>
+                  <figcaption class="bc-reviews__source">
+                    {%- if block.settings.logo != blank -%}
+                      {%- assign press_alt = block.settings.logo.alt | default: block.settings.publication -%}
+                      {{ block.settings.logo | image_url: width: 320 | image_tag: height: 32, loading: 'lazy', alt: press_alt }}
+                    {%- else -%}
+                      {{ block.settings.publication | escape }}
+                    {%- endif -%}
+                    {%- if block.settings.link != blank -%}
+                      <a href="{{ block.settings.link }}" class="bc-link" target="_blank" rel="noopener">
+                        Read the piece<span class="visually-hidden"> (opens in a new tab)</span>
+                      </a>
+                    {%- endif -%}
+                  </figcaption>
+                </figure>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+
+      {%- if review_count > 0 -%}
+        <ul class="bc-reviews__grid" role="list">
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'review' and block.settings.text != blank -%}
+              <li class="bc-card bc-reviews__card" data-bc-reveal {{ block.shopify_attributes }}>
+                <figure>
+                  <p class="bc-stars" role="img" aria-label="Rated {{ block.settings.rating }} out of 5">
+                    {%- for i in (1..5) -%}
+                      <span class="bc-stars__star{% if i <= block.settings.rating %} is-on{% endif %}" aria-hidden="true">★</span>
+                    {%- endfor -%}
+                  </p>
+                  <blockquote class="bc-reviews__text">{{ block.settings.text | escape }}</blockquote>
+                  <figcaption class="bc-reviews__who">
+                    {{ block.settings.name | escape -}}
+                    {%- if block.settings.city != blank -%}, {{ block.settings.city | escape }}{%- endif -%}
+                  </figcaption>
+                </figure>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- endif -%}
+    </div>
+  </section>
+{%- elsif request.design_mode -%}
+  <div class="bc-editor-note bc-container">
+    <strong>Reviews / press is hidden.</strong>
+    Add real reviews or press quotes as blocks, then tick “Show this section”. Never add made-up ones.
+  </div>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BC · Reviews / press",
+  "class": "bc-reviews-section",
+  "max_blocks": 12,
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "enabled",
+      "label": "Show this section",
+      "default": false,
+      "info": "Leave off until you have REAL reviews or press. No placeholder or invented quotes."
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "People who read the back"
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        {
+          "value": "paper",
+          "label": "Paper"
+        },
+        {
+          "value": "panel-1",
+          "label": "Panel 1"
+        },
+        {
+          "value": "panel-2",
+          "label": "Panel 2"
+        },
+        {
+          "value": "panel-3",
+          "label": "Panel 3"
+        },
+        {
+          "value": "panel-4",
+          "label": "Panel 4 (dark)"
+        },
+        {
+          "value": "ink",
+          "label": "Ink"
+        }
+      ],
+      "default": "panel-3"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "reviews"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "review",
+      "name": "Review",
+      "settings": [
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Name"
+        },
+        {
+          "type": "text",
+          "id": "city",
+          "label": "City"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Review text"
+        },
+        {
+          "type": "range",
+          "id": "rating",
+          "label": "Star rating",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 5
+        }
+      ]
+    },
+    {
+      "type": "press",
+      "name": "Press quote",
+      "settings": [
+        {
+          "type": "text",
+          "id": "publication",
+          "label": "Publication"
+        },
+        {
+          "type": "image_picker",
+          "id": "logo",
+          "label": "Publication logo"
+        },
+        {
+          "type": "textarea",
+          "id": "quote",
+          "label": "Quote"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link to article"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Reviews / press"
+    }
+  ]
+}
+{% endschema %}

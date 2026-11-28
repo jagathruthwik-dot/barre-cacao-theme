@@ -1,0 +1,140 @@
+{%- liquid
+  assign video_id = 'BcVideo-' | append: section.id
+  assign overlay = section.settings.overlay_opacity | divided_by: 100.0
+-%}
+<section
+  class="bc-vbreak bc-vbreak--{{ section.settings.height }}{% if section.settings.texture %} bc-vbreak--texture{% endif %}"
+  style="--bc-overlay-opacity: {{ overlay }};"
+  {% if section.settings.line != blank %}
+    aria-label="{{ section.settings.line | escape }}"
+  {% endif %}
+>
+  <div class="bc-vbreak__media">
+    {%- render 'bc-video',
+      id: video_id,
+      video: section.settings.video,
+      url_1080: section.settings.video_url_1080,
+      url_720: section.settings.video_url_720,
+      url_webm: section.settings.video_url_webm,
+      poster: section.settings.poster,
+      fallback: section.settings.fallback_asset,
+      lazy: true
+    -%}
+    <div class="bc-vbreak__overlay"></div>
+  </div>
+  {%- if section.settings.line != blank -%}
+    <p class="bc-display bc-display--l bc-vbreak__line" data-bc-reveal>{{ section.settings.line | escape }}</p>
+  {%- endif -%}
+  {%- if section.settings.show_video_toggle -%}
+    <button
+      type="button"
+      class="bc-video-toggle"
+      data-bc-video-toggle
+      aria-controls="{{ video_id }}"
+      aria-pressed="false"
+    >
+      <span class="visually-hidden" data-bc-toggle-label>Pause background video</span>
+      <span class="svg-wrapper bc-video-toggle__pause" aria-hidden="true">{{- 'icon-pause.svg' | inline_asset_content -}}</span>
+      <span class="svg-wrapper bc-video-toggle__play" aria-hidden="true">{{- 'icon-play.svg' | inline_asset_content -}}</span>
+    </button>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "BC · Video break",
+  "class": "bc-vbreak-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "line",
+      "label": "Overlay line",
+      "default": "Melts like chocolate. Because it is."
+    },
+    {
+      "type": "header",
+      "content": "Video (melt-splash)"
+    },
+    {
+      "type": "video",
+      "id": "video",
+      "label": "Video from Files",
+      "info": "Pick melt-splash-1080.mp4 from Content → Files."
+    },
+    {
+      "type": "url",
+      "id": "video_url_1080",
+      "label": "Or: 1080p MP4 URL"
+    },
+    {
+      "type": "url",
+      "id": "video_url_720",
+      "label": "Or: 720p MP4 URL (phones)"
+    },
+    {
+      "type": "url",
+      "id": "video_url_webm",
+      "label": "Or: WebM URL"
+    },
+    {
+      "type": "image_picker",
+      "id": "poster",
+      "label": "Poster image (optional)"
+    },
+    {
+      "type": "text",
+      "id": "fallback_asset",
+      "label": "Theme-asset fallback name",
+      "default": "bc-melt-splash"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Dim overlay",
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "%",
+      "default": 30
+    },
+    {
+      "type": "checkbox",
+      "id": "texture",
+      "label": "Texture mode (extra dark, desaturated)",
+      "default": false,
+      "info": "For busy footage you only want as background texture."
+    },
+    {
+      "type": "select",
+      "id": "height",
+      "label": "Height",
+      "options": [
+        {
+          "value": "tall",
+          "label": "Tall"
+        },
+        {
+          "value": "medium",
+          "label": "Medium"
+        },
+        {
+          "value": "short",
+          "label": "Short"
+        }
+      ],
+      "default": "tall"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_video_toggle",
+      "label": "Show pause/play button",
+      "default": true
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Video break"
+    }
+  ]
+}
+{% endschema %}

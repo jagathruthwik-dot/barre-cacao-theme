@@ -1,0 +1,444 @@
+{%- comment -%}
+  BC · Sweetener switch: one card instead of three long columns.
+  Tap a sweetener, the verdict changes and the bull reacts.
+  Plays through once by itself when scrolled into view, then rests on the
+  last tab. Without JS every verdict is simply listed.
+  Generic category names only: never name a competitor here.
+{%- endcomment -%}
+<section
+  id="{{ section.settings.anchor | default: 'why-allulose' | handleize }}"
+  class="bc-section bc-surface bc-surface--{{ section.settings.background }} bc-switch"
+  aria-labelledby="BcSwitchTitle-{{ section.id }}"
+  data-bc-switch
+  {% if section.settings.autoplay %}
+    data-autoplay
+  {% endif %}
+>
+  <div class="bc-container bc-switch__wrap">
+    <header class="bc-switch__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h2 id="BcSwitchTitle-{{ section.id }}" class="bc-display bc-display--l">{{ section.settings.heading | escape }}</h2>
+      {%- if section.settings.subheading != blank -%}
+        <p class="bc-switch__sub">{{ section.settings.subheading | escape }}</p>
+      {%- endif -%}
+    </header>
+
+    <div class="bc-switch__tabs" role="tablist" aria-label="{{ section.settings.tabs_label | escape }}">
+      {%- for block in section.blocks -%}
+        <button
+          type="button"
+          class="bc-switch__tab"
+          role="tab"
+          id="BcSwitchTab-{{ block.id }}"
+          aria-controls="BcSwitchPanel-{{ block.id }}"
+          aria-selected="{% if forloop.last %}true{% else %}false{% endif %}"
+          data-bc-switch-tab
+          {{ block.shopify_attributes }}
+        >
+          {{- block.settings.label | escape -}}
+        </button>
+      {%- endfor -%}
+    </div>
+
+    <div class="bc-switch__card">
+      <div class="bc-switch__bull" data-bc-switch-bull aria-hidden="true">
+        {%- render 'bc-slot',
+          image: section.settings.mascot,
+          label: 'MASCOT',
+          asset: section.settings.mascot_asset,
+          ratio: '1 / 1',
+          kind: 'mascot',
+          sizes: '(min-width: 990px) 220px, 120px',
+          widths: '120, 240, 360, 440',
+          decorative: true
+        -%}
+      </div>
+      <div class="bc-switch__panels">
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign mark_file = 'bc-mark-cross.svg'
+            if block.settings.verdict == 'yes'
+              assign mark_file = 'bc-mark-check.svg'
+            endif
+          -%}
+          <div
+            class="bc-switch__panel bc-switch__panel--{{ block.settings.verdict }}"
+            role="tabpanel"
+            id="BcSwitchPanel-{{ block.id }}"
+            aria-labelledby="BcSwitchTab-{{ block.id }}"
+            data-bc-switch-panel
+            data-verdict="{{ block.settings.verdict }}"
+          >
+            <p class="bc-switch__kind">
+              <img
+                class="bc-switch__mark"
+                src="{{ mark_file | asset_url }}"
+                alt="{% if block.settings.verdict == 'yes' %}Yes{% else %}No{% endif %}"
+                width="40"
+                height="40"
+                loading="lazy"
+              >
+              <span>{{ block.settings.kind | escape }}</span>
+            </p>
+            <h3 class="bc-display bc-display--m bc-switch__title">{{ block.settings.title | escape }}</h3>
+            <p class="bc-switch__text">{{ block.settings.text | escape }}</p>
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% stylesheet %}
+  .bc-switch__wrap {
+    display: grid;
+    gap: var(--bc-space-6);
+  }
+  .bc-switch__head {
+    display: grid;
+    gap: var(--bc-space-3);
+    max-width: 76rem;
+  }
+  .bc-switch__sub {
+    margin: 0;
+    font-size: var(--bc-text-body-l);
+    color: var(--bc-fg-muted);
+  }
+  .bc-switch__tabs {
+    display: flex;
+    gap: var(--bc-space-2);
+    margin-inline: calc(-1 * var(--bc-gutter));
+    padding: 0.4rem var(--bc-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bc-switch__tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .bc-switch__tab {
+    flex: none;
+    min-height: var(--bc-tap);
+    padding: 0 2rem;
+    border: var(--bc-stroke) solid currentColor;
+    border-radius: var(--bc-radius-button);
+    background: transparent;
+    color: inherit;
+    font-family: var(--bc-font-body);
+    font-size: var(--bc-text-body);
+    font-weight: var(--bc-font-body-weight-bold);
+    cursor: pointer;
+    transition: background-color var(--bc-duration-fast) var(--bc-ease), color var(--bc-duration-fast) var(--bc-ease);
+  }
+  .bc-switch__tab[aria-selected='true'] {
+    border-color: var(--bc-fg);
+    background: var(--bc-fg);
+    color: var(--bc-bg);
+  }
+  .bc-switch__card {
+    display: grid;
+    gap: var(--bc-space-5);
+    align-items: center;
+    padding: var(--bc-space-6);
+    border: var(--bc-stroke) solid var(--bc-line);
+    border-radius: var(--bc-radius-l);
+  }
+  .bc-switch__bull {
+    width: 11rem;
+  }
+  .bc-switch__panels {
+    display: grid;
+    gap: var(--bc-space-6);
+  }
+  .bc-switch__panel {
+    display: grid;
+    gap: var(--bc-space-3);
+    align-content: start;
+  }
+  .bc-switch.is-armed .bc-switch__panels {
+    min-height: 23rem;
+  }
+  .bc-switch.is-armed .bc-switch__panel:not(.is-active) {
+    display: none;
+  }
+  .bc-switch.is-armed .bc-switch__panel.is-active > * {
+    animation: bc-switch-in 380ms var(--bc-ease) backwards;
+  }
+  .bc-switch.is-armed .bc-switch__panel.is-active > :nth-child(2) {
+    animation-delay: 60ms;
+  }
+  .bc-switch.is-armed .bc-switch__panel.is-active > :nth-child(3) {
+    animation-delay: 120ms;
+  }
+  @keyframes bc-switch-in {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+  }
+  .bc-switch__kind {
+    display: flex;
+    align-items: center;
+    gap: var(--bc-space-3);
+    margin: 0;
+    font-family: var(--bc-font-label);
+    font-size: var(--bc-text-label);
+    font-weight: var(--bc-label-weight);
+    letter-spacing: var(--bc-label-letter-spacing);
+    text-transform: uppercase;
+  }
+  .bc-switch__mark {
+    width: 3.6rem;
+    height: 3.6rem;
+  }
+  .bc-switch__text {
+    margin: 0;
+    max-width: 52rem;
+    font-size: var(--bc-text-body-l);
+    color: var(--bc-fg-muted);
+  }
+  .bc-switch__bull.is-no > * {
+    animation: bc-switch-no 520ms var(--bc-ease);
+  }
+  .bc-switch__bull.is-yes > * {
+    animation: bc-switch-yes 620ms var(--bc-ease);
+  }
+  @keyframes bc-switch-no {
+    20%,
+    60% {
+      transform: translateX(-0.8rem) rotate(-4deg);
+    }
+    40%,
+    80% {
+      transform: translateX(0.8rem) rotate(4deg);
+    }
+  }
+  @keyframes bc-switch-yes {
+    30% {
+      transform: translateY(0.9rem) rotate(3deg);
+    }
+    55% {
+      transform: translateY(-0.5rem);
+    }
+    80% {
+      transform: translateY(0.4rem);
+    }
+  }
+  @media screen and (min-width: 750px) {
+    .bc-switch__card {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--bc-space-8);
+      padding: var(--bc-space-8);
+    }
+    .bc-switch__bull {
+      width: 18rem;
+    }
+    .bc-switch.is-armed .bc-switch__panels {
+      min-height: 19rem;
+    }
+  }
+  @media screen and (min-width: 990px) {
+    .bc-switch__bull {
+      width: 22rem;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  (() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const init = (root = document) => {
+      root.querySelectorAll('[data-bc-switch]').forEach((section) => {
+        if (section.dataset.bcSwitchBound) return;
+        section.dataset.bcSwitchBound = 'true';
+
+        const tabs = [...section.querySelectorAll('[data-bc-switch-tab]')];
+        const panels = [...section.querySelectorAll('[data-bc-switch-panel]')];
+        const bull = section.querySelector('[data-bc-switch-bull]');
+        if (!tabs.length || tabs.length !== panels.length) return;
+        section.classList.add('is-armed');
+
+        let timer = 0;
+        const select = (index, { focus = false, react = true } = {}) => {
+          tabs.forEach((tab, i) => {
+            const on = i === index;
+            tab.setAttribute('aria-selected', on ? 'true' : 'false');
+            tab.tabIndex = on ? 0 : -1;
+            panels[i].classList.toggle('is-active', on);
+          });
+          if (focus) tabs[index].focus();
+          if (tabs[index].scrollIntoView && focus) tabs[index].scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          if (bull && react) {
+            bull.classList.remove('is-yes', 'is-no');
+            void bull.offsetWidth;
+            bull.classList.add(panels[index].dataset.verdict === 'yes' ? 'is-yes' : 'is-no');
+          }
+        };
+        const stop = () => {
+          clearTimeout(timer);
+          timer = 0;
+        };
+
+        tabs.forEach((tab, index) => {
+          tab.addEventListener('click', () => {
+            stop();
+            select(index);
+          });
+          tab.addEventListener('keydown', (event) => {
+            const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+            if (!step) return;
+            event.preventDefault();
+            stop();
+            select((index + step + tabs.length) % tabs.length, { focus: true });
+          });
+        });
+
+        const last = tabs.length - 1;
+        const canPlay = section.hasAttribute('data-autoplay') && !reduce.matches && 'IntersectionObserver' in window && !(window.Shopify && window.Shopify.designMode);
+        if (!canPlay) {
+          select(last, { react: false });
+          return;
+        }
+        /* Tell the story once: start at the first tab, end on the last. */
+        select(0, { react: false });
+        const play = (index) => {
+          select(index);
+          if (index < last) timer = setTimeout(() => play(index + 1), 2400);
+        };
+        const observer = new IntersectionObserver(
+          (entries) => {
+            if (!entries.some((entry) => entry.isIntersecting)) return;
+            observer.disconnect();
+            timer = setTimeout(() => play(1), 1800);
+          },
+          { threshold: 0.6 }
+        );
+        observer.observe(section.querySelector('.bc-switch__card'));
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => init());
+    else init();
+    document.addEventListener('shopify:section:load', (event) => init(event.target));
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "BC · Sweetener switch",
+  "class": "bc-switch-section",
+  "max_blocks": 5,
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Why allulose"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "It's all about the sweetener."
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "Pick one. The bull has opinions."
+    },
+    {
+      "type": "text",
+      "id": "tabs_label",
+      "label": "Tab group label (screen readers)",
+      "default": "Sweeteners"
+    },
+    {
+      "type": "checkbox",
+      "id": "autoplay",
+      "label": "Play through once when scrolled into view",
+      "default": true,
+      "info": "Stops as soon as someone taps a tab. Off for visitors who prefer reduced motion."
+    },
+    {
+      "type": "image_picker",
+      "id": "mascot",
+      "label": "Mascot"
+    },
+    {
+      "type": "text",
+      "id": "mascot_asset",
+      "label": "Built-in mascot (theme file)",
+      "default": "bc-bull-icon.webp"
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        { "value": "paper", "label": "Paper" },
+        { "value": "panel-3", "label": "Panel 3" },
+        { "value": "panel-4", "label": "Panel 4 (dark)" }
+      ],
+      "default": "panel-4"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "why-allulose"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "sweetener",
+      "name": "Sweetener",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Tab label",
+          "default": "Sugar"
+        },
+        {
+          "type": "text",
+          "id": "kind",
+          "label": "Category line",
+          "default": "Regular dark chocolate",
+          "info": "Generic category names only. Never name a competitor brand."
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Verdict",
+          "default": "Mostly chocolate. Partly sugar."
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "One or two lines",
+          "default": "Sugar is often 40%+ of the bar. You read the back. You put it back."
+        },
+        {
+          "type": "select",
+          "id": "verdict",
+          "label": "Bull's verdict",
+          "options": [
+            { "value": "no", "label": "No (shakes head, cross)" },
+            { "value": "yes", "label": "Yes (nods, tick)" }
+          ],
+          "default": "no"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Sweetener switch",
+      "blocks": [
+        { "type": "sweetener" }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,95 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+/*
+ * Barre Cacao flavour page. Edit in the theme editor.
+ */
+{
+  "sections": {
+    "main": {
+      "type": "bc-flavour",
+      "blocks": {
+        "note_1": {
+          "type": "note",
+          "settings": {
+            "title": "Jammy",
+            "text": "Blueberry that tastes like the fruit."
+          }
+        },
+        "note_2": {
+          "type": "note",
+          "settings": {
+            "title": "Tart",
+            "text": "A sharp edge that keeps the dark chocolate lively."
+          }
+        },
+        "note_3": {
+          "type": "note",
+          "settings": {
+            "title": "Deep",
+            "text": "70% cacao holding it all together."
+          }
+        },
+        "bar_hazelnut": {
+          "type": "bar",
+          "settings": {
+            "name": "Hazelnut",
+            "color": "#3ea0dc",
+            "image_asset": "bc-pack-front-360.webp",
+            "product": "70-dark-chocolate-with-hazelnuts",
+            "label": "On sale now"
+          }
+        },
+        "bar_orange": {
+          "type": "bar",
+          "settings": {
+            "name": "Orange",
+            "color": "#f47b2a",
+            "image_asset": "bc-pack-orange-360.webp",
+            "url": "shopify://pages/orange",
+            "label": "Coming soon"
+          }
+        },
+        "bar_saffron": {
+          "type": "bar",
+          "settings": {
+            "name": "Saffron",
+            "color": "#f5be3c",
+            "image_asset": "bc-pack-saffron-360.webp",
+            "url": "shopify://pages/saffron",
+            "label": "Coming soon"
+          }
+        }
+      },
+      "block_order": [
+        "note_1",
+        "note_2",
+        "note_3",
+        "bar_hazelnut",
+        "bar_orange",
+        "bar_saffron"
+      ],
+      "settings": {
+        "name": "Blueberry",
+        "headline": "Dark chocolate. Dark berries.",
+        "text": "",
+        "bg_color": "#6854c8",
+        "ink_color": "#f4ead5",
+        "image_asset": "bc-pack-blueberry-720.webp",
+        "marquee": "Berry serious · ",
+        "notify_tag": "flavour-blueberry",
+        "bit_asset": "bc-bit-blueberry.svg",
+        "eyebrow": ""
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

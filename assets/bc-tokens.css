@@ -1,0 +1,159 @@
+/*
+  Barre Cacao: design tokens
+  ------------------------------------------------------------------
+  This is the ONLY file that holds colour, type, radius, spacing and
+  motion values for the bc- sections. Everything else reads these
+  custom properties. Paste your brand values over the TODOs.
+
+  Notes
+  - 1rem = 10px in this theme (Dawn sets html { font-size: 62.5% }).
+  - Values marked "brand" come from the Barre Cacao pack + logo sheet:
+    blue #3EA0DC, chocolate #3D2117, peach #E59364, cream #F4EAD5.
+    Never put cream/white text on the blue (2.4:1); use chocolate (5.1:1).
+  - Self-hosted fonts: drop the .woff2 files into /assets and
+    uncomment the @font-face blocks at the bottom. Relative URLs
+    work because theme assets are served from the same folder.
+  - After pasting colours, re-check text contrast (README → "Swap in
+    your theme tokens").
+*/
+
+:root {
+  /* ── Colour: core ─────────────────────────────────────────────── */
+  --bc-color-paper: #f4ead5; /* brand */
+  --bc-color-surface: #fbf6ec; /* brand */
+  --bc-color-ink: #3d2117; /* brand */
+  --bc-color-ink-muted: #6b4a3c; /* brand */
+  --bc-color-line: #dccbae; /* brand */
+
+  /* ── Colour: flat section panels (mascot backgrounds) ─────────── */
+  --bc-color-panel-1: #3ea0dc; /* brand */
+  --bc-color-panel-1-ink: #3d2117; /* brand */
+  --bc-color-panel-2: #e59364; /* brand */
+  --bc-color-panel-2-ink: #3d2117; /* brand */
+  --bc-color-panel-3: #e8dcc4; /* brand */
+  --bc-color-panel-3-ink: #3d2117; /* brand */
+  --bc-color-panel-4: #3d2117; /* brand */
+  --bc-color-panel-4-ink: #f4ead5; /* brand */
+
+  /* ── Colour: actions ──────────────────────────────────────────── */
+  --bc-color-accent: #3d2117; /* brand */
+  --bc-color-accent-ink: #f4ead5; /* brand */
+  --bc-color-accent-hover: #5a3326; /* brand */
+  --bc-color-secondary-ink: currentColor; /* brand */
+  --bc-color-focus: #3d2117; /* brand */
+  --bc-color-focus-halo: #f4ead5; /* brand */
+  --bc-color-error: #a0301e; /* brand */
+  --bc-color-badge: #3d2117; /* brand */
+  --bc-color-badge-ink: #f4ead5; /* brand */
+  --bc-color-accent-on-dark: #e59364; /* brand */
+  --bc-color-accent-on-dark-ink: #3d2117; /* brand */
+
+  /* ── Colour: chrome ───────────────────────────────────────────── */
+  --bc-color-announcement: #3ea0dc; /* brand */
+  --bc-color-announcement-ink: #3d2117; /* brand */
+  --bc-color-header: #f4ead5; /* brand */
+  --bc-color-header-ink: #3d2117; /* brand */
+  --bc-color-footer: #3d2117; /* brand */
+  --bc-color-footer-ink: #f4ead5; /* brand */
+  --bc-color-footer-ink-muted: #d6c3a6; /* brand */
+  --bc-color-sticky-bar: #fbf6ec; /* brand */
+  --bc-color-sticky-bar-ink: #3d2117; /* brand */
+
+  /* ── Colour: video + placeholders ─────────────────────────────── */
+  --bc-color-on-video: #f4ead5; /* brand */
+  --bc-video-overlay: #2a140d; /* brand */
+  --bc-video-overlay-opacity: 0.42; /* brand */
+  --bc-video-scrim-opacity: 0.7; /* TODO: brand (extra gradient behind hero text, bottom-up) */
+  --bc-on-video-shadow: 0 0.2rem 2.4rem rgba(0, 0, 0, 0.35); /* TODO: brand (soft legibility shadow on video text) */
+  --bc-video-fallback: #3d2117; /* brand */
+  /* currentColor-based so placeholders read on light AND dark panels */
+  --bc-color-placeholder-fill: color-mix(in srgb, currentColor 5%, transparent); /* TODO: brand */
+  --bc-color-placeholder-line: color-mix(in srgb, currentColor 45%, transparent); /* TODO: brand */
+  --bc-color-placeholder-ink: color-mix(in srgb, currentColor 72%, transparent); /* TODO: brand */
+  --bc-color-todo: color-mix(in srgb, currentColor 10%, transparent); /* TODO: brand (behind [PLACEHOLDER] text) */
+
+  /* ── Type ─────────────────────────────────────────────────────── */
+  --bc-font-display: 'BC Fredoka', 'Fredoka', ui-rounded, system-ui, sans-serif; /* brand */
+  --bc-font-body: 'BC DM Sans', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; /* brand */
+  --bc-font-label: 'BC DM Sans', 'DM Sans', system-ui, sans-serif; /* brand */
+  --bc-font-display-weight: 700; /* brand */
+  --bc-font-body-weight: 400; /* brand */
+  --bc-font-body-weight-bold: 700; /* brand */
+  --bc-display-line-height: 0.98; /* brand */
+  --bc-display-letter-spacing: -0.005em; /* brand */
+  --bc-display-transform: none; /* TODO: brand (e.g. uppercase) */
+  --bc-body-line-height: 1.5; /* TODO: brand */
+  --bc-body-letter-spacing: 0; /* TODO: brand */
+  --bc-label-letter-spacing: 0.16em; /* brand */
+  --bc-label-weight: 700; /* brand (eyebrows, MRP label, tiny caps) */
+
+  --bc-text-display-xl: clamp(4.6rem, 8.4vw, 12rem); /* TODO: brand (hero) */
+  --bc-text-display-l: clamp(3.8rem, 6vw, 8.4rem); /* TODO: brand (section headlines) */
+  --bc-text-display-m: clamp(2.8rem, 3.6vw, 4.8rem); /* TODO: brand (card titles) */
+  --bc-text-h3: clamp(2rem, 2vw, 2.6rem); /* TODO: brand */
+  --bc-text-body-l: clamp(1.7rem, 1.5vw, 2rem); /* TODO: brand */
+  --bc-text-body: 1.6rem; /* TODO: brand */
+  --bc-text-small: 1.4rem; /* TODO: brand */
+  --bc-text-label: 1.2rem; /* TODO: brand */
+
+  /* ── Shape ────────────────────────────────────────────────────── */
+  --bc-radius-s: 0.6rem; /* TODO: brand */
+  --bc-radius-m: 1.4rem; /* TODO: brand */
+  --bc-radius-l: 3.2rem; /* brand */
+  --bc-radius-button: 99rem; /* TODO: brand */
+  --bc-radius-slot: 2.4rem; /* brand */
+  --bc-stroke: 0.25rem; /* brand */
+  --bc-stroke-thick: 0.3rem; /* brand */
+  --bc-shadow-card: none; /* TODO: brand */
+  --bc-shadow-sticky: 0 -0.2rem 1.6rem rgba(61, 33, 23, 0.16); /* brand */
+
+  /* ── Spacing ──────────────────────────────────────────────────── */
+  --bc-space-1: 0.4rem; /* TODO: brand */
+  --bc-space-2: 0.8rem; /* TODO: brand */
+  --bc-space-3: 1.2rem; /* TODO: brand */
+  --bc-space-4: 1.6rem; /* TODO: brand */
+  --bc-space-5: 2.4rem; /* TODO: brand */
+  --bc-space-6: 3.2rem; /* TODO: brand */
+  --bc-space-7: 4.8rem; /* TODO: brand */
+  --bc-space-8: 6.4rem; /* TODO: brand */
+  --bc-space-9: 9.6rem; /* TODO: brand */
+  --bc-space-section: clamp(7.2rem, 11vw, 16rem); /* TODO: brand (vertical whitespace per section) */
+  --bc-gutter: clamp(1.6rem, 4vw, 5.6rem); /* TODO: brand (page side padding) */
+  --bc-container: 132rem; /* TODO: brand */
+  --bc-container-narrow: 84rem; /* TODO: brand */
+  --bc-announce-h: 3.6rem; /* TODO: brand */
+  --bc-header-h: 6.4rem; /* TODO: brand (mobile) */
+  --bc-header-h-desktop: 7.6rem; /* TODO: brand */
+  --bc-sticky-bar-h: 7.2rem; /* TODO: brand */
+  --bc-tap: 4.4rem; /* minimum tap target, keep ≥ 44px */
+
+  /* ── Motion ───────────────────────────────────────────────────── */
+  --bc-ease: cubic-bezier(0.2, 0.7, 0.2, 1); /* TODO: brand */
+  --bc-duration: 600ms; /* TODO: brand */
+  --bc-duration-fast: 180ms; /* TODO: brand */
+  --bc-reveal-distance: 2.4rem; /* TODO: brand */
+  --bc-wobble-angle: 2.5deg; /* TODO: brand */
+  --bc-marquee-duration: 22s; /* TODO: brand */
+}
+
+@media screen and (min-width: 990px) {
+  :root {
+    --bc-header-h: var(--bc-header-h-desktop);
+  }
+}
+
+/* ── Brand fonts (self-hosted, SIL Open Font License; see CREDITS.md) ── */
+@font-face {
+  font-family: 'BC Fredoka';
+  src: url('bc-fredoka.woff2') format('woff2');
+  font-weight: 500 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'BC DM Sans';
+  src: url('bc-dm-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}

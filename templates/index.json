@@ -1,0 +1,75 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "hero": {
+      "type": "bc-ring",
+      "blocks": {
+        "hazelnut": {
+          "type": "bar",
+          "settings": {
+            "product": "70-dark-chocolate-with-hazelnuts",
+            "name": "Hazelnut",
+            "tagline": "70% dark chocolate with roasted hazelnuts.",
+            "image_asset": "bc-pack-front-720.webp",
+            "wrap_color": "#3ea0dc",
+            "glow_color": "#3ea0dc"
+          }
+        },
+        "orange": {
+          "type": "bar",
+          "settings": {
+            "name": "Orange",
+            "tagline": "70% dark chocolate with orange.",
+            "page_url": "shopify://pages/orange",
+            "image_asset": "bc-pack-orange-720.webp",
+            "wrap_color": "#f47b2a",
+            "glow_color": "#f47b2a"
+          }
+        },
+        "saffron": {
+          "type": "bar",
+          "settings": {
+            "name": "Saffron",
+            "tagline": "70% dark chocolate with saffron.",
+            "page_url": "shopify://pages/saffron",
+            "image_asset": "bc-pack-saffron-720.webp",
+            "wrap_color": "#f5be3c",
+            "glow_color": "#f5be3c"
+          }
+        },
+        "blueberry": {
+          "type": "bar",
+          "settings": {
+            "name": "Blueberry",
+            "tagline": "70% dark chocolate with blueberry.",
+            "page_url": "shopify://pages/blueberry",
+            "image_asset": "bc-pack-blueberry-720.webp",
+            "wrap_color": "#6854c8",
+            "glow_color": "#6854c8"
+          }
+        }
+      },
+      "block_order": [
+        "hazelnut",
+        "orange",
+        "saffron",
+        "blueberry"
+      ],
+      "settings": {
+        "scroll_turn": false,
+        "hint": "Drag, swipe or scroll to turn"
+      }
+    }
+  },
+  "order": [
+    "hero"
+  ]
+}

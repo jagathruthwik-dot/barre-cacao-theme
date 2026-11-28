@@ -1,0 +1,12 @@
+# macOS and editor clutter
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Never commit secrets or local tool state
+.env
+.env.*
+.shopify/
+node_modules/
+*.log

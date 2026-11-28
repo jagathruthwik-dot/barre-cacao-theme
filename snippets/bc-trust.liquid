@@ -1,0 +1,40 @@
+{%- doc -%}
+  Shipping + trust lines under a buy box. All copy lives in
+  Theme settings → Barre Cacao → "Shipping & trust".
+{%- enddoc -%}
+{%- liquid
+  assign days = settings.bc_ships_within_days | append: ''
+  assign ships_line = settings.bc_ships_within_text | replace: '[days]', days
+-%}
+<div class="bc-trust">
+  <ul class="bc-trust__ship" role="list">
+    {%- if ships_line != blank -%}
+      <li><span class="bc-trust__dot" aria-hidden="true"></span>{{ ships_line | escape }}</li>
+    {%- endif -%}
+    {%- liquid
+      assign show_estimate = false
+      if settings.bc_delivery_estimate != blank
+        assign show_estimate = true
+        if settings.bc_delivery_estimate contains '[PLACEHOLDER' and settings.bc_show_placeholders == false
+          assign show_estimate = false
+        endif
+      endif
+    -%}
+    {%- if show_estimate -%}
+      <li><span class="bc-trust__dot" aria-hidden="true"></span>{{ settings.bc_delivery_estimate | escape }}</li>
+    {%- endif -%}
+  </ul>
+  <ul class="bc-trust__line" role="list">
+    {%- if settings.bc_secure_text != blank -%}
+      <li>{{ settings.bc_secure_text | escape }}</li>
+    {%- endif -%}
+    {%- if settings.bc_show_cod and settings.bc_cod_text != blank -%}
+      <li>{{ settings.bc_cod_text | escape }}</li>
+    {%- endif -%}
+    {%- if shop.refund_policy != blank and settings.bc_returns_text != blank -%}
+      <li><a href="{{ shop.refund_policy.url }}" class="bc-link">{{ settings.bc_returns_text | escape }}</a></li>
+    {%- elsif settings.bc_returns_text != blank and settings.bc_show_placeholders -%}
+      <li>{%- render 'bc-todo', text: 'add a refund policy in Settings → Policies' -%}</li>
+    {%- endif -%}
+  </ul>
+</div>

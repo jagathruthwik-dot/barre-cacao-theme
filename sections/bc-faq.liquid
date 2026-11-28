@@ -1,0 +1,376 @@
+{%- liquid
+  assign bc_product = section.settings.product
+  if bc_product == blank and request.page_type == 'product'
+    assign bc_product = product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+
+  assign mf = bc_product.metafields.custom
+  assign table_raw = mf.nutrition_table.value
+  assign serve_label = mf.nutrition_serving_size.value | default: 'per serve' | downcase
+  assign storage = mf.storage.value | default: settings.bc_storage_default
+  assign days = settings.bc_ships_within_days | append: ''
+  assign ships_line = settings.bc_ships_within_text | replace: '[days]', days
+  assign ld_items = ''
+-%}
+<section
+  id="{{ section.settings.anchor | default: 'faq' | handleize }}"
+  class="bc-section bc-surface bc-surface--{{ section.settings.background }} bc-faq"
+  aria-labelledby="BcFaqTitle-{{ section.id }}"
+>
+  <div class="bc-container bc-faq__grid">
+    <header class="bc-faq__head" data-bc-reveal>
+      <div class="bc-faq__mascot bc-doodle">
+        {%- render 'bc-slot',
+          image: section.settings.mascot,
+          label: 'MASCOT – deadpan character, square',
+          asset: section.settings.mascot_asset,
+          ratio: '1 / 1',
+          kind: 'mascot',
+          sizes: '(min-width: 990px) 280px, 160px',
+          widths: '160, 280, 420, 560',
+          decorative: true
+        -%}
+      </div>
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h2 id="BcFaqTitle-{{ section.id }}" class="bc-display bc-display--l">{{ section.settings.heading | escape }}</h2>
+    </header>
+
+    <div class="bc-faq__list">
+      {%- for block in section.blocks -%}
+        {%- capture dynamic_answer -%}
+          {%- case block.settings.source -%}
+            {%- when 'sugar' -%}
+              {%- assign sugar_found = false -%}
+              {%- if table_raw != blank -%}
+                {%- assign rows = table_raw | newline_to_br | split: '<br />' -%}
+                <ul class="bc-faq__facts" role="list">
+                  {%- for row in rows -%}
+                    {%- assign cells = row | strip | split: '|' -%}
+                    {%- assign row_label = cells[0] | downcase -%}
+                    {%- if row_label contains 'sugar' -%}
+                      {%- assign sugar_found = true -%}
+                      <li>
+                        <strong>{{ cells[0] | strip | escape }}:</strong>
+                        {{ cells[1] | strip | escape }} per 100 g
+                        {%- if cells[2] != blank %} · {{ cells[2] | strip | escape }} {{ serve_label | escape }}{% endif -%}
+                      </li>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </ul>
+              {%- endif -%}
+              {%- unless sugar_found -%}
+                <p>{%- render 'bc-todo', text: 'add a "Total sugars" and "Added sugars" row to metafield custom.nutrition_table' -%}</p>
+              {%- endunless -%}
+            {%- when 'allergens' -%}
+              {%- if mf.allergens.value != blank -%}
+                <p>{{ mf.allergens.value | escape | newline_to_br }}</p>
+              {%- else -%}
+                <p>
+                  Contains tree nuts (hazelnut).
+                  {% render 'bc-todo', text: 'may contain milk/soy/other nuts per label (metafield custom.allergens)' -%}
+                </p>
+              {%- endif -%}
+            {%- when 'ingredients' -%}
+              {%- if mf.ingredients.value != blank -%}
+                <p>{{ mf.ingredients.value | escape | newline_to_br }}</p>
+              {%- else -%}
+                <p>{%- render 'bc-todo', text: 'ingredient list (metafield custom.ingredients)' -%}</p>
+              {%- endif -%}
+            {%- when 'storage' -%}
+              {%- if storage != blank -%}
+                <p>{{ storage | escape }}</p>
+              {%- endif -%}
+            {%- when 'shipping' -%}
+              <ul class="bc-faq__facts" role="list">
+                {%- if ships_line != blank -%}
+                  <li>{{ ships_line | escape }}</li>
+                {%- endif -%}
+                {%- liquid
+                  assign show_est = false
+                  if settings.bc_delivery_estimate != blank
+                    assign show_est = true
+                    if settings.bc_delivery_estimate contains '[PLACEHOLDER' and settings.bc_show_placeholders == false
+                      assign show_est = false
+                    endif
+                  endif
+                -%}
+                {%- if show_est -%}
+                  <li>{{ settings.bc_delivery_estimate | escape }}</li>
+                {%- endif -%}
+              </ul>
+          {%- endcase -%}
+        {%- endcapture -%}
+
+        {%- liquid
+          assign hide_item = false
+          unless settings.bc_show_placeholders
+            if block.settings.answer contains '[PLACEHOLDER'
+              assign hide_item = true
+            endif
+            if block.settings.source == 'sugar' and sugar_found == false
+              assign hide_item = true
+            endif
+            if block.settings.source == 'ingredients' and mf.ingredients.value == blank
+              assign hide_item = true
+            endif
+          endunless
+          assign dynamic_first = false
+          if block.settings.source == 'allergens' or block.settings.source == 'storage' or block.settings.source == 'ingredients'
+            assign dynamic_first = true
+          endif
+
+          if dynamic_first
+            assign ld_answer = dynamic_answer | append: ' ' | append: block.settings.answer
+          else
+            assign ld_answer = block.settings.answer | append: ' ' | append: dynamic_answer
+          endif
+          assign ld_answer = ld_answer | replace: '</p>', ' </p>' | replace: '</li>', ' </li>' | strip_html | strip_newlines | strip
+          unless hide_item or ld_answer contains '[PLACEHOLDER' or ld_answer == blank or block.settings.question == blank
+            assign q_json = block.settings.question | json
+            assign a_json = ld_answer | json
+            if ld_items != blank
+              assign ld_items = ld_items | append: ','
+            endif
+            assign ld_items = ld_items | append: '{"@type":"Question","name":' | append: q_json | append: ',"acceptedAnswer":{"@type":"Answer","text":' | append: a_json | append: '}}'
+          endunless
+        -%}
+
+        {%- if hide_item -%}{%- continue -%}{%- endif -%}
+        <details class="bc-details bc-faq__item" {{ block.shopify_attributes }}>
+          <summary class="bc-details__summary">
+            <span>{{ block.settings.question | escape }}</span>
+            <span class="bc-details__icon" aria-hidden="true"></span>
+          </summary>
+          <div class="bc-details__body bc-rte">
+            {%- if dynamic_first -%}
+              {{ dynamic_answer }}
+              {{ block.settings.answer }}
+            {%- else -%}
+              {{ block.settings.answer }}
+              {{ dynamic_answer }}
+            {%- endif -%}
+          </div>
+        </details>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{%- if ld_items != blank -%}
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{{ ld_items }}]}
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BC · FAQ",
+  "class": "bc-faq-section",
+  "max_blocks": 20,
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "FAQ"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Questions, answered dryly."
+    },
+    {
+      "type": "image_picker",
+      "id": "mascot",
+      "label": "Mascot (FAQ header)",
+      "info": "Square."
+    },
+    {
+      "type": "text",
+      "id": "mascot_asset",
+      "label": "Built-in mascot (theme file)",
+      "default": "bc-bull-cutout.webp",
+      "info": "Shown when no image is picked above. Clear it to show the empty placeholder."
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product (for label-based answers)",
+      "info": "Leave empty to use Theme settings → Barre Cacao."
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        {
+          "value": "paper",
+          "label": "Paper"
+        },
+        {
+          "value": "panel-1",
+          "label": "Panel 1"
+        },
+        {
+          "value": "panel-2",
+          "label": "Panel 2"
+        },
+        {
+          "value": "panel-3",
+          "label": "Panel 3"
+        },
+        {
+          "value": "panel-4",
+          "label": "Panel 4 (dark)"
+        },
+        {
+          "value": "ink",
+          "label": "Ink"
+        }
+      ],
+      "default": "panel-1"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "faq"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "question",
+      "name": "Question",
+      "settings": [
+        {
+          "type": "text",
+          "id": "question",
+          "label": "Question",
+          "default": "What is allulose?"
+        },
+        {
+          "type": "richtext",
+          "id": "answer",
+          "label": "Answer"
+        },
+        {
+          "type": "select",
+          "id": "source",
+          "label": "Also show data from",
+          "options": [
+            {
+              "value": "none",
+              "label": "Nothing"
+            },
+            {
+              "value": "sugar",
+              "label": "Nutrition table: sugar rows"
+            },
+            {
+              "value": "allergens",
+              "label": "Allergens metafield"
+            },
+            {
+              "value": "ingredients",
+              "label": "Ingredients metafield"
+            },
+            {
+              "value": "storage",
+              "label": "Storage metafield"
+            },
+            {
+              "value": "shipping",
+              "label": "Shipping settings"
+            }
+          ],
+          "default": "none",
+          "info": "Pulls the answer from the product label data so it can't drift from the pack."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · FAQ",
+      "blocks": [
+        {
+          "type": "question",
+          "settings": {
+            "question": "What is allulose?",
+            "answer": "<p>A rare sugar. It turns up naturally in small amounts in foods like figs and raisins, and it tastes like sugar. We use it instead of added sugar.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Does it taste sweet like normal chocolate?",
+            "answer": "<p>Sweet, yes. Candy-sweet, no. It's a 70% bar with roasted hazelnuts: rich, toasty, a proper snap, without the punishing bitterness of a 90% bar.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Why no maltitol or stevia?",
+            "answer": "<p>Maltitol is known for bloating. Stevia leaves an aftertaste, and it isn't permitted in chocolate in India anyway. Allulose had neither problem, so it got the job.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "How many grams of sugar are in it?",
+            "answer": "<p>Straight from the nutrition table on the pack:</p>",
+            "source": "sugar"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Is it vegan?",
+            "answer": "<p>[PLACEHOLDER – confirm from the supplier label (milk solids, shared equipment) before answering.]</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Allergens?",
+            "answer": "<p>If you have an allergy, please check the pack before eating.</p>",
+            "source": "allergens"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Shipping time & cost?",
+            "answer": "<p>Shipping cost is shown at checkout before you pay.</p>",
+            "source": "shipping"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Returns on food items?",
+            "answer": "<p>It's food, so we can't take it back once it has shipped. If your order arrives damaged or wrong, write to us and we'll sort it out. Full details are in our refund policy.</p>"
+          }
+        },
+        {
+          "type": "question",
+          "settings": {
+            "question": "Storage in Indian summers?",
+            "answer": "<p>In peak summer that usually means the fridge. Wrap it well so it doesn't pick up smells, and give it ten minutes out of the fridge before eating for the best snap.</p>",
+            "source": "storage"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,212 @@
+{%- liquid
+  assign bc_product = section.settings.product
+  if bc_product == blank and request.page_type == 'product'
+    assign bc_product = product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+-%}
+<section
+  id="{{ section.settings.anchor | default: 'whats-inside' | handleize }}"
+  class="bc-section bc-surface bc-surface--{{ section.settings.background }} bc-inside"
+  aria-labelledby="BcInsideTitle-{{ section.id }}"
+>
+  <div class="bc-container">
+    <header class="bc-section__head" data-bc-reveal>
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h2 id="BcInsideTitle-{{ section.id }}" class="bc-display bc-display--l">{{ section.settings.heading | escape }}</h2>
+    </header>
+
+    <ul class="bc-inside__grid" role="list">
+      {%- for block in section.blocks -%}
+        <li class="bc-card bc-inside__card" data-bc-reveal {{ block.shopify_attributes }}>
+          <div class="bc-inside__art bc-doodle">
+            {%- render 'bc-slot',
+              image: block.settings.mascot,
+              label: 'MASCOT / DOODLE – square',
+              asset: block.settings.art_asset,
+              ratio: '1 / 1',
+              kind: 'mascot',
+              sizes: '(min-width: 990px) 22vw, (min-width: 750px) 40vw, 70vw',
+              widths: '240, 360, 480, 720',
+              decorative: true
+            -%}
+          </div>
+          <h3 class="bc-display bc-display--m bc-inside__title">{{ block.settings.title | escape }}</h3>
+          <p class="bc-inside__text">{{ block.settings.text | escape }}</p>
+        </li>
+      {%- endfor -%}
+    </ul>
+
+    {%- if section.settings.show_label_details -%}
+      <details class="bc-details bc-inside__label" data-bc-reveal>
+        <summary class="bc-details__summary">
+          <span>{{ section.settings.details_label | escape }}</span>
+          <span class="bc-details__icon" aria-hidden="true"></span>
+        </summary>
+        <div class="bc-details__body">
+          {%- if bc_product != blank -%}
+            {%- render 'bc-nutrition', product: bc_product -%}
+          {%- else -%}
+            {%- render 'bc-todo', text: 'pick the product in Theme settings → Barre Cacao' -%}
+          {%- endif -%}
+        </div>
+      </details>
+    {%- endif -%}
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "BC · What's inside",
+  "class": "bc-inside-section",
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "What's inside"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "What's in it. What isn't."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_label_details",
+      "label": "Show full ingredients + nutrition (expandable)",
+      "default": true,
+      "info": "Reads product metafields custom.ingredients, custom.allergens, custom.nutrition_table."
+    },
+    {
+      "type": "text",
+      "id": "details_label",
+      "label": "Expandable label",
+      "default": "Full ingredients & nutrition"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Leave empty to use Theme settings → Barre Cacao."
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        {
+          "value": "paper",
+          "label": "Paper"
+        },
+        {
+          "value": "panel-1",
+          "label": "Panel 1"
+        },
+        {
+          "value": "panel-2",
+          "label": "Panel 2"
+        },
+        {
+          "value": "panel-3",
+          "label": "Panel 3"
+        },
+        {
+          "value": "panel-4",
+          "label": "Panel 4 (dark)"
+        },
+        {
+          "value": "ink",
+          "label": "Ink"
+        }
+      ],
+      "default": "paper"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "whats-inside"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "card",
+      "name": "Card",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "mascot",
+          "label": "Mascot / doodle",
+          "info": "Square."
+        },
+        {
+          "type": "text",
+          "id": "art_asset",
+          "label": "Built-in art (theme file)",
+          "info": "Shown when no image is picked above. Clear it to show the empty placeholder."
+        },
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Cacao"
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "Text (about 2 lines)"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · What's inside",
+      "blocks": [
+        {
+          "type": "card",
+          "settings": {
+            "title": "Cacao",
+            "text": "70%. Enough to taste like proper dark chocolate. Not so much it tastes like a dare.",
+            "art_asset": "bc-art-cacao.svg"
+          }
+        },
+        {
+          "type": "card",
+          "settings": {
+            "title": "Hazelnut",
+            "text": "Roasted for a toasty crunch. Made with real hazelnuts, not hazelnut flavour.",
+            "art_asset": "bc-art-hazelnut.svg"
+          }
+        },
+        {
+          "type": "card",
+          "settings": {
+            "title": "Allulose",
+            "text": "A rare sugar that tastes like sugar. It's the whole reason this bar exists.",
+            "art_asset": "bc-art-allulose.svg"
+          }
+        },
+        {
+          "type": "card",
+          "settings": {
+            "title": "What we left out",
+            "text": "Added sugar. Maltitol. Stevia. Nobody has asked for them back.",
+            "art_asset": "bc-art-left-out.svg"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

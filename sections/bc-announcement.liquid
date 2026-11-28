@@ -1,0 +1,73 @@
+{%- liquid
+  assign text = section.settings.text
+  assign text_key = text | append: section.settings.link | md5
+-%}
+{%- if text != blank -%}
+  <div
+    class="bc-announce"
+    data-bc-announce="{{ text_key }}"
+    {% if section.settings.dismissible %}
+      data-bc-dismissible
+    {% endif %}
+  >
+    <p class="bc-announce__text">
+      {%- if section.settings.link != blank -%}
+        <a href="{{ section.settings.link }}" class="bc-announce__link">{{ text | escape }}</a>
+      {%- else -%}
+        {{ text | escape }}
+      {%- endif -%}
+    </p>
+    {%- if section.settings.dismissible -%}
+      <button type="button" class="bc-announce__close" data-bc-announce-close>
+        <span class="visually-hidden">Dismiss announcement</span>
+        <span class="svg-wrapper" aria-hidden="true">{{- 'icon-close.svg' | inline_asset_content -}}</span>
+      </button>
+    {%- endif -%}
+  </div>
+  <script>
+    (function (el) {
+      try {
+        if (!Shopify.designMode && el.hasAttribute('data-bc-dismissible') && localStorage.getItem('bc-announce') === el.dataset.bcAnnounce) {
+          document.documentElement.classList.add('bc-announce-hidden');
+        }
+      } catch (e) {}
+    })(document.currentScript.previousElementSibling);
+  </script>
+{%- else -%}
+  <script>
+    document.documentElement.classList.add('bc-announce-hidden');
+  </script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BC · Announcement",
+  "class": "bc-announce-section",
+  "enabled_on": {
+    "groups": [
+      "header"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "text",
+      "label": "Text",
+      "default": "Free shipping on 3+ bars",
+      "info": "Make sure the offer matches your shipping rates. Leave empty to hide the bar."
+    },
+    {
+      "type": "url",
+      "id": "link",
+      "label": "Link (optional)"
+    },
+    {
+      "type": "checkbox",
+      "id": "dismissible",
+      "label": "Visitors can dismiss it",
+      "default": true,
+      "info": "A dismissed bar stays hidden until you change the text."
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,207 @@
+{%- doc -%}
+  The one buy form used by every Buy button on the site.
+  Posts to /cart/add. With JS on, bc-theme.js turns it into an AJAX add: the bag
+  count rolls and a toast says "Added · …" with a View bag button (assets/ik-barre-cacao.js);
+  without JS it falls back to a normal form post.
+  Price, stock and sold-out state all come from the product.
+
+  @param {product} product - the bar
+  @param {string} form_id - unique id for this form on the page
+  @param {string} [label] - button label (default: "Add to cart")
+  @param {string} [style] - "primary" (default) | "secondary" | "inverse"
+  @param {string} [size] - "sm" | "md" (default) | "lg"
+  @param {boolean} [show_qty] - show the quantity stepper
+  @param {boolean} [show_total] - show "price × qty = total" (needs show_qty)
+  @param {boolean} [show_dynamic_checkout] - show Shopify's dynamic checkout button
+  @param {boolean} [full_width] - stretch the button
+  @param {number} [max_qty] - stepper ceiling (stock caps it further)
+  @param {string} [class] - extra classes
+  @param {boolean} [kit] - use the Interaction Kit AddToCartButton and QuantityStepper (assets/ik-*.js)
+  @param {string} [toast_name] - short name for the "Added · …" toast (default: the product title)
+{%- enddoc -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign is_available = false
+  if v != blank and v.available
+    assign is_available = true
+  endif
+
+  if label == blank
+    assign btn_label = 'products.product.add_to_cart' | t
+  else
+    assign btn_label = label
+  endif
+
+  assign btn_style = style | default: 'primary'
+  assign btn_size = size | default: 'md'
+
+  assign qty_max = max_qty | default: 10
+  assign toast_title = toast_name | default: product.title
+  capture toast_qty
+    render 'bc-net-qty', product: product
+  endcapture
+  assign toast_qty = toast_qty | strip_html | strip
+  if toast_qty != blank
+    assign toast_title = toast_title | append: ' ' | append: toast_qty
+  endif
+  if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' and v.inventory_quantity > 0
+    assign qty_max = qty_max | at_most: v.inventory_quantity
+  endif
+-%}
+<bc-buy-form
+  class="bc-buy{% if full_width %} bc-buy--full{% endif %}{% if kit %} bc-buy--kit{% endif %} {{ class }}"
+  data-toast-title="{{ toast_title | escape }}"
+  {% if product.featured_image %}
+    data-toast-thumb="{{ product.featured_image | image_url: width: 96 }}"
+  {% endif %}
+>
+  {%- if product != blank and v != blank -%}
+    {%- form 'product', product, id: form_id, class: 'bc-buy__form', novalidate: 'novalidate' -%}
+      <input type="hidden" name="id" value="{{ v.id }}">
+
+      {%- if kit and show_qty and is_available -%}
+        {%- comment -%} Interaction Kit QuantityStepper (assets/ik-quantity-stepper.js). {%- endcomment -%}
+        <div class="ik-qty ik-qty-md" data-ik-qty data-min="1" data-max="{{ qty_max }}">
+          <input class="bc-qty__input" type="hidden" name="quantity" value="1" min="1" max="{{ qty_max }}">
+          <div class="ik-qty-box" role="group" aria-label="Quantity">
+            <button type="button" class="ik-qty-btn" aria-label="Decrease quantity" aria-disabled="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg>
+            </button>
+            <span class="ik-qty-val">1</span>
+            <button type="button" class="ik-qty-btn" aria-label="Increase quantity">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg>
+            </button>
+          </div>
+          <span class="ik-qty-hint" aria-live="polite"></span>
+        </div>
+      {%- elsif show_qty and is_available -%}
+        <div class="bc-buy__row">
+          <div class="bc-qty">
+            <label class="visually-hidden" for="{{ form_id }}-qty">
+              {{- 'products.product.quantity.input_label' | t: product: product.title -}}
+            </label>
+            <button
+              type="button"
+              class="bc-qty__btn"
+              data-bc-qty="-1"
+              aria-controls="{{ form_id }}-qty"
+              aria-label="{{ 'products.product.quantity.decrease' | t: product: product.title | escape }}"
+            >
+              <span aria-hidden="true">&minus;</span>
+            </button>
+            <input
+              id="{{ form_id }}-qty"
+              class="bc-qty__input"
+              type="number"
+              name="quantity"
+              value="1"
+              min="1"
+              max="{{ qty_max }}"
+              step="1"
+              inputmode="numeric"
+            >
+            <button
+              type="button"
+              class="bc-qty__btn"
+              data-bc-qty="1"
+              aria-controls="{{ form_id }}-qty"
+              aria-label="{{ 'products.product.quantity.increase' | t: product: product.title | escape }}"
+            >
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+
+          {%- if show_total -%}
+            <p class="bc-buy__total">
+              <span class="bc-buy__each">
+                {{- v.price | money }} &times; <span data-bc-qty-out>1</span>
+              </span>
+              <span class="bc-buy__sum" data-bc-total aria-live="polite">{{ v.price | money }}</span>
+            </p>
+            {%- capture totals_json -%}
+              [
+              {%- for i in (1..qty_max) -%}
+                {%- assign line_total = v.price | times: i | money | strip_html -%}
+                {{- line_total | json -}}
+                {%- unless forloop.last -%},{%- endunless -%}
+              {%- endfor -%}
+              ]
+            {%- endcapture -%}
+            <script type="application/json" data-bc-totals>
+              {{ totals_json }}
+            </script>
+          {%- endif -%}
+        </div>
+      {%- else -%}
+        <input type="hidden" name="quantity" value="1">
+      {%- endif -%}
+
+      <div class="bc-buy__actions">
+        {%- if kit -%}
+          {%- comment -%} Interaction Kit AddToCartButton (assets/ik-add-to-cart-button.js). {%- endcomment -%}
+          <button
+            type="submit"
+            name="add"
+            class="ik-atc ik-atc-accent{% if btn_size == 'sm' %} ik-atc-sm{% endif %}{% if full_width %} ik-atc-block{% endif %} {% if is_available %}is-idle{% else %}is-soldout{% endif %}"
+            {% unless is_available %}
+              disabled
+            {% endunless %}
+          >
+            {%- if is_available -%}
+              <span class="ik-atc-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path class="ik-atc-v" d="M12 5.5v13" />
+                  <path class="ik-atc-h" d="M5.5 12h13" />
+                  <path class="ik-atc-tick" d="M5.5 12.5l4.2 4.2L18.5 8" />
+                </svg>
+                <span class="ik-atc-spin"></span>
+              </span>
+            {%- endif -%}
+            <span class="ik-atc-labels">
+              <span class="ik-atc-l" data-k="idle">{{ btn_label }}</span>
+              <span class="ik-atc-l" data-k="done">Added</span>
+              <span class="ik-atc-l" data-k="error">Try again</span>
+              <span class="ik-atc-l" data-k="soldout">{{ 'products.product.sold_out' | t }}</span>
+            </span>
+          </button>
+          <span class="ik-sr ik-atc-live" aria-live="polite"></span>
+        {%- else -%}
+        <button
+          type="submit"
+          name="add"
+          class="bc-btn bc-btn--{{ btn_style }} bc-btn--{{ btn_size }}{% if full_width %} bc-btn--block{% endif %}"
+          {% unless is_available %}
+            disabled
+          {% endunless %}
+          {% if settings.cart_type == 'drawer' %}
+            aria-haspopup="dialog"
+          {% endif %}
+        >
+          <span class="bc-btn__label">
+            {%- if is_available -%}
+              {{- btn_label -}}
+            {%- else -%}
+              {{- 'products.product.sold_out' | t -}}
+            {%- endif -%}
+          </span>
+          <span class="bc-btn__spinner" aria-hidden="true"></span>
+        </button>
+        {%- endif -%}
+        {%- if show_dynamic_checkout and is_available -%}
+          <div class="bc-buy__dynamic">{{ form | payment_button }}</div>
+        {%- endif -%}
+      </div>
+      <p class="bc-buy__error" role="alert" hidden></p>
+    {%- endform -%}
+  {%- else -%}
+    <div class="bc-buy__actions">
+      <button
+        type="button"
+        class="bc-btn bc-btn--{{ btn_style }} bc-btn--{{ btn_size }}{% if full_width %} bc-btn--block{% endif %}"
+        disabled
+      >
+        <span class="bc-btn__label">{{ btn_label }}</span>
+      </button>
+    </div>
+  {%- endif -%}
+</bc-buy-form>

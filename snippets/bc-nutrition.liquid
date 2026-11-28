@@ -1,0 +1,76 @@
+{%- doc -%}
+  Ingredients, allergens and the nutrition table, all read from product
+  metafields (README → "Metafields"). Nothing here is typed into the theme.
+
+  custom.ingredients              multi-line text
+  custom.allergens                multi-line text
+  custom.nutrition_serving_size   single line, e.g. "Per serve (12.5 g)"
+  custom.nutrition_table          multi-line text, one row per line:
+                                  Nutrient | per 100 g | per serve
+
+  @param {product} product - the bar
+{%- enddoc -%}
+{%- liquid
+  assign mf = product.metafields.custom
+  assign ingredients = mf.ingredients.value
+  assign allergens = mf.allergens.value
+  assign serve_label = mf.nutrition_serving_size.value | default: 'Per serve'
+  assign table_raw = mf.nutrition_table.value
+-%}
+<div class="bc-nutrition">
+  <div class="bc-nutrition__col">
+    {%- if ingredients != blank -%}
+      <h3 class="bc-nutrition__title">Ingredients</h3>
+      <p class="bc-nutrition__text">{{ ingredients | escape | newline_to_br }}</p>
+    {%- elsif settings.bc_show_placeholders -%}
+      <h3 class="bc-nutrition__title">Ingredients</h3>
+      <p class="bc-nutrition__text">{%- render 'bc-todo', text: 'exact ingredient list from supplier label (metafield custom.ingredients)' -%}</p>
+    {%- endif -%}
+
+    <h3 class="bc-nutrition__title">Allergens</h3>
+    {%- if allergens != blank -%}
+      <p class="bc-nutrition__text">{{ allergens | escape | newline_to_br }}</p>
+    {%- else -%}
+      <p class="bc-nutrition__text">
+        Contains tree nuts (hazelnut).
+        {% render 'bc-todo', text: 'may contain milk/soy/other nuts per label (metafield custom.allergens)' -%}
+      </p>
+    {%- endif -%}
+  </div>
+
+  {%- if table_raw != blank or settings.bc_show_placeholders -%}
+  <div class="bc-nutrition__col">
+    <h3 class="bc-nutrition__title">Nutrition information</h3>
+    {%- if table_raw != blank -%}
+      {%- assign rows = table_raw | newline_to_br | split: '<br />' -%}
+      <div class="bc-table-wrap" role="region" aria-label="Nutrition information" tabindex="0">
+        <table class="bc-table">
+          <thead>
+            <tr>
+              <th scope="col">Nutrient</th>
+              <th scope="col">Per 100 g</th>
+              <th scope="col">{{ serve_label | escape }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {%- for row in rows -%}
+              {%- assign cells = row | strip | split: '|' -%}
+              {%- if cells.size > 0 and cells[0] != blank -%}
+                <tr>
+                  <th scope="row">{{ cells[0] | strip | escape }}</th>
+                  <td>{{ cells[1] | strip | escape }}</td>
+                  <td>{{ cells[2] | strip | escape }}</td>
+                </tr>
+              {%- endif -%}
+            {%- endfor -%}
+          </tbody>
+        </table>
+      </div>
+    {%- else -%}
+      <p class="bc-nutrition__text">
+        {%- render 'bc-todo', text: 'nutrition per 100 g / per serve from supplier label (metafield custom.nutrition_table)' -%}
+      </p>
+    {%- endif -%}
+  </div>
+  {%- endif -%}
+</div>

@@ -1,0 +1,459 @@
+{%- comment -%}
+  BC · Bar ring: the homepage hero. Every bar stands on a 3D ring that turns
+  as you scroll, drag, swipe or use the arrows. The bar in front shows its
+  name, price and Buy button. One block = one bar, so adding a bar later is
+  adding a block. A block with no product shows as a "coming soon" bar.
+  Price, weight and stock all come from the product.
+{%- endcomment -%}
+{%- liquid
+  assign headline = section.settings.headline
+  if settings.allow_sugar_free_claim and section.settings.headline_sugar_free != blank
+    assign headline = section.settings.headline_sugar_free
+  endif
+  assign bar_count = section.blocks.size
+-%}
+{{ 'bc-ring.css' | asset_url | stylesheet_tag }}
+{%- assign first_bar = section.blocks.first -%}
+{%- if first_bar.settings.image == blank and first_bar.settings.image_asset != blank -%}
+  {{ first_bar.settings.image_asset | asset_url | preload_tag: as: 'image', fetchpriority: 'high' }}
+{%- endif -%}
+
+{%- if section.settings.show_intro -%}
+  {%- comment -%} Entry screen: counts to 100%, shows the logo, then clears; the ring's bars then drop in together and spread out (bc-ring.js). Once per visit. {%- endcomment -%}
+  <div class="bc-intro" data-bc-intro aria-hidden="true">
+    {%- comment -%} The logo starts as a faint mould and fills up, like chocolate poured in, as the count runs to 100%. {%- endcomment -%}
+    <span class="bc-intro__mould">
+      <img
+        class="bc-intro__logo bc-intro__logo--ghost"
+        src="{{ section.settings.intro_logo_asset | asset_url }}"
+        alt=""
+        width="700"
+        height="385"
+        decoding="sync"
+      >
+      <span class="bc-intro__pour" data-bc-intro-pour>
+        <img
+          class="bc-intro__logo"
+          src="{{ section.settings.intro_logo_asset | asset_url }}"
+          alt=""
+          width="700"
+          height="385"
+          decoding="sync"
+        >
+      </span>
+    </span>
+    <span class="bc-intro__count" data-bc-intro-count>0%</span>
+    {%- if section.settings.intro_line != blank -%}
+      <span class="bc-intro__line">{{ section.settings.intro_line | escape }}</span>
+    {%- endif -%}
+    <button type="button" class="bc-intro__skip" data-bc-intro-skip>Skip</button>
+  </div>
+  <noscript><style>.bc-intro { display: none; }</style></noscript>
+  <script>
+    (function () {
+      var seen = false;
+      try { seen = sessionStorage.getItem('bc-intro-seen') === '1'; } catch (e) {}
+      var skip = seen || (window.Shopify && Shopify.designMode) || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.documentElement.classList.add(skip ? 'bc-intro-skip' : 'bc-intro-playing');
+    })();
+  </script>
+{%- endif -%}
+
+<section
+  id="{{ section.settings.anchor | default: 'top' | handleize }}"
+  class="bc-ring{% if section.settings.scroll_turn and bar_count > 1 %} bc-ring--pin{% endif %}"
+  style="--bc-ring-count: {{ bar_count | at_least: 1 }};"
+  aria-labelledby="BcRingTitle-{{ section.id }}"
+  aria-roledescription="carousel"
+  data-bc-ring
+  data-bc-sticky-start
+>
+  <div class="bc-ring__pin">
+    <span class="bc-ring__glow" aria-hidden="true"></span>
+
+    <div class="bc-ring__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-ring__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h1 id="BcRingTitle-{{ section.id }}" class="bc-display bc-ring__headline">{{ headline | escape }}</h1>
+    </div>
+
+    <div class="bc-ring__viewport" data-bc-ring-viewport>
+      <ul class="bc-ring__bars" role="list" data-bc-ring-bars>
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign bar_product = block.settings.product
+            assign bar_name = block.settings.name
+            if bar_name == blank and bar_product != blank
+              assign bar_name = bar_product.title
+            endif
+            if bar_name == blank
+              assign bar_name = 'Bar no. ' | append: forloop.index
+            endif
+            assign bar_url = block.settings.page_url
+            if bar_product != blank
+              assign bar_url = bar_product.url
+            endif
+            assign bar_alt = bar_name | append: ', front of pack'
+            if block.settings.image.alt != blank
+              assign bar_alt = block.settings.image.alt
+            endif
+          -%}
+          <li
+            class="bc-ring__item{% if bar_product == blank %} bc-ring__item--soon{% endif %}"
+            style="--bc-bar-wrap: {{ block.settings.wrap_color }}; --bc-bar-glow: {{ block.settings.glow_color }};"
+            data-bc-ring-item
+            data-index="{{ forloop.index0 }}"
+            data-glow="{{ block.settings.glow_color }}"
+            {% if bar_url != blank %}
+              data-url="{{ bar_url }}"
+            {% endif %}
+            {{ block.shopify_attributes }}
+          >
+            <button type="button" class="bc-ring__bar" data-bc-ring-bar aria-label="{{ bar_name | escape }}">
+              <span class="bc-ring__float">
+                <span class="bc-ring__box" data-bc-ring-box>
+                  <span class="bc-ring__face bc-ring__face--front">
+                    {%- if block.settings.image != blank -%}
+                      {{-
+                        block.settings.image
+                        | image_url: width: 900
+                        | image_tag:
+                          class: 'bc-ring__img',
+                          loading: 'eager',
+                          sizes: '(min-width: 750px) 260px, 45vw',
+                          widths: '240, 360, 540, 720, 900',
+                          alt: bar_alt
+                      -}}
+                    {%- elsif block.settings.image_asset != blank -%}
+                      {%- assign bar_small = block.settings.image_asset | replace: '-720.', '-360.' -%}
+                      <img
+                        class="bc-ring__img"
+                        src="{{ block.settings.image_asset | asset_url }}"
+                        {% if bar_small != block.settings.image_asset %}
+                          srcset="{{ bar_small | asset_url }} 360w, {{ block.settings.image_asset | asset_url }} 720w"
+                          sizes="(min-width: 750px) 260px, 45vw"
+                        {% endif %}
+                        alt="{{ bar_alt | escape }}"
+                        width="720"
+                        height="1400"
+                        loading="eager"
+                        decoding="sync"
+                        draggable="false"
+                      >
+                    {%- else -%}
+                      <span class="bc-ring__soon" aria-hidden="true">
+                        <span class="bc-ring__soon-mark">?</span>
+                        <span class="bc-ring__soon-label">{{ block.settings.soon_label | default: 'Coming soon' | escape }}</span>
+                      </span>
+                    {%- endif -%}
+                    <span class="bc-ring__shine" aria-hidden="true"></span>
+                  </span>
+                  <span class="bc-ring__face bc-ring__face--back" aria-hidden="true"></span>
+                  <span class="bc-ring__face bc-ring__face--left" aria-hidden="true"></span>
+                  <span class="bc-ring__face bc-ring__face--right" aria-hidden="true"></span>
+                  <span class="bc-ring__face bc-ring__face--top" aria-hidden="true"></span>
+                  <span class="bc-ring__face bc-ring__face--bottom" aria-hidden="true"></span>
+                </span>
+              </span>
+              <span class="bc-ring__shadow" aria-hidden="true"></span>
+            </button>
+          </li>
+        {%- endfor -%}
+      </ul>
+
+      {%- if bar_count > 1 -%}
+        <button type="button" class="bc-ring__arrow bc-ring__arrow--prev" data-bc-ring-prev aria-label="Previous bar">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="bc-ring__arrow bc-ring__arrow--next" data-bc-ring-next aria-label="Next bar">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      {%- endif -%}
+    </div>
+
+    <div class="bc-ring__infos" aria-live="polite">
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign bar_product = block.settings.product
+          assign bar_name = block.settings.name
+          if bar_name == blank and bar_product != blank
+            assign bar_name = bar_product.title
+          endif
+          if bar_name == blank
+            assign bar_name = 'Bar no. ' | append: forloop.index
+          endif
+          assign form_id = 'BcRingBuy-' | append: section.id | append: '-' | append: forloop.index
+          assign net_qty = ''
+          if bar_product != blank
+            capture net_qty
+              render 'bc-net-qty', product: bar_product
+            endcapture
+          endif
+        -%}
+        <div class="bc-ring__info{% if forloop.first %} is-active{% endif %}" data-bc-ring-info data-index="{{ forloop.index0 }}">
+          <p class="bc-display bc-ring__name">{{ bar_name | escape }}</p>
+          {%- if block.settings.tagline != blank -%}
+            <p class="bc-ring__tagline">{{ block.settings.tagline | escape }}</p>
+          {%- endif -%}
+          {%- if bar_product != blank -%}
+            <div class="bc-ring__buy">
+              {%- if section.settings.show_price -%}
+                <div class="bc-ring__price">
+                  {%- render 'bc-price', product: bar_product, show_sold_out: true -%}
+                  {%- if net_qty != blank -%}
+                    <span class="bc-chip">{{ net_qty }}</span>
+                  {%- endif -%}
+                </div>
+              {%- endif -%}
+              <div class="bc-ring__ctas">
+                {%- render 'bc-buy-form',
+                  product: bar_product,
+                  form_id: form_id,
+                  label: section.settings.buy_label,
+                  style: 'inverse',
+                  size: 'lg',
+                  kit: true,
+                  show_qty: true,
+                  max_qty: 10,
+                  toast_name: bar_name
+                -%}
+                {%- if section.settings.more_label != blank -%}
+                  <a href="{{ bar_product.url }}" class="bc-btn bc-btn--ghost bc-btn--lg bc-ring__more">
+                    {{- section.settings.more_label | escape -}}
+                  </a>
+                {%- endif -%}
+              </div>
+            </div>
+          {%- else -%}
+            <div class="bc-ring__ctas">
+              {%- if section.settings.show_notify -%}
+                {%- liquid
+                  assign notify_tag = block.settings.notify_tag
+                  if notify_tag == blank
+                    assign notify_tag = 'flavour-' | append: bar_name | handleize
+                  endif
+                  assign notify_id = 'BcRingNotify-' | append: section.id | append: '-' | append: forloop.index
+                -%}
+                {%- render 'bc-notify', id: notify_id, name: bar_name, tag: notify_tag, button: section.settings.notify_button -%}
+              {%- else -%}
+                <p class="bc-ring__soon-note">{{ block.settings.soon_label | default: 'Coming soon' | escape }}</p>
+              {%- endif -%}
+              {%- if block.settings.page_url != blank and section.settings.more_label != blank -%}
+                <a href="{{ block.settings.page_url }}" class="bc-btn bc-btn--ghost bc-btn--lg bc-ring__more">
+                  {{- section.settings.more_label | escape -}}
+                </a>
+              {%- endif -%}
+            </div>
+          {%- endif -%}
+        </div>
+      {%- endfor -%}
+    </div>
+
+    {%- if bar_count > 1 -%}
+      <div class="bc-ring__names" data-bc-ring-names aria-hidden="true">
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign bar_name = block.settings.name
+            if bar_name == blank and block.settings.product != blank
+              assign bar_name = block.settings.product.title
+            endif
+            if bar_name == blank
+              assign bar_name = 'Bar no. ' | append: forloop.index
+            endif
+          -%}
+          <span class="bc-ring__label" data-bc-ring-label data-index="{{ forloop.index0 }}">{{ bar_name | escape }}</span>
+        {%- endfor -%}
+      </div>
+      {%- if section.settings.hint != blank -%}
+        <p class="bc-ring__hint" aria-hidden="true">{{ section.settings.hint | escape }}</p>
+      {%- endif -%}
+    {%- endif -%}
+  </div>
+</section>
+<script src="{{ 'bc-ring.js' | asset_url }}" defer="defer"></script>
+{%- if section.settings.show_notify -%}
+  {%- comment -%} After bc-ring.js, so a visitor coming back from signing up lands on the same bar. {%- endcomment -%}
+  <script src="{{ 'bc-notify.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "BC · Bar ring",
+  "tag": "div",
+  "class": "bc-section-ring",
+  "max_blocks": 12,
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Small line above the headline",
+      "default": "Dark chocolate, done properly"
+    },
+    {
+      "type": "text",
+      "id": "headline",
+      "label": "Headline",
+      "default": "Dark chocolate. No added sugar. No drama."
+    },
+    {
+      "type": "text",
+      "id": "headline_sugar_free",
+      "label": "Headline when the sugar-free claim is allowed",
+      "default": "Dark chocolate. Minus the sugar. Minus the drama.",
+      "info": "Only used when Theme settings → Barre Cacao → Allow sugar-free claim is on."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "Show price and weight",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Buy button label",
+      "default": "Add to cart"
+    },
+    {
+      "type": "text",
+      "id": "more_label",
+      "label": "Product page link label",
+      "default": "See the bar"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_notify",
+      "label": "Show \"Notify me\" on coming-soon bars",
+      "default": true,
+      "info": "Sign-ups become customers subscribed to email, tagged flavour-<name> (e.g. flavour-orange)."
+    },
+    {
+      "type": "text",
+      "id": "notify_button",
+      "label": "\"Notify me\" button",
+      "default": "Notify me when it lands"
+    },
+    {
+      "type": "checkbox",
+      "id": "scroll_turn",
+      "label": "Turn the ring as the page scrolls",
+      "default": true,
+      "info": "The ring stays on screen while the visitor scrolls through each bar, then the page carries on."
+    },
+    {
+      "type": "text",
+      "id": "hint",
+      "label": "Hint under the ring",
+      "default": "Scroll or drag to turn"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Section anchor",
+      "default": "top"
+    },
+    {
+      "type": "header",
+      "content": "Entry screen"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_intro",
+      "label": "Show the entry screen",
+      "default": true,
+      "info": "Plays once per visit: a count to 100%, the logo, then all the bars drop in and spread into the ring. Skipped for visitors who turn off animations."
+    },
+    {
+      "type": "text",
+      "id": "intro_logo_asset",
+      "label": "Logo (theme asset)",
+      "default": "bc-logo-stacked-cream.png"
+    },
+    {
+      "type": "text",
+      "id": "intro_line",
+      "label": "Line under the logo",
+      "default": "70% dark chocolate"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "bar",
+      "name": "Bar",
+      "settings": [
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product",
+          "info": "Leave empty to show this bar as coming soon."
+        },
+        {
+          "type": "url",
+          "id": "page_url",
+          "label": "Page for a coming-soon bar",
+          "info": "Used only while the bar has no product."
+        },
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Short name",
+          "info": "Shown big under the ring. Empty = the product title."
+        },
+        {
+          "type": "text",
+          "id": "tagline",
+          "label": "One line about it"
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Front of pack",
+          "info": "Flat, tightly cropped front of the wrapper, upright. About 720 × 1400 px."
+        },
+        {
+          "type": "text",
+          "id": "image_asset",
+          "label": "Theme-asset fallback image",
+          "info": "Empty and no image above = a plain bar with a question mark.",
+          "default": "bc-pack-front-720.webp"
+        },
+        {
+          "type": "color",
+          "id": "wrap_color",
+          "label": "Wrapper colour (edges and back)",
+          "default": "#3ea0dc"
+        },
+        {
+          "type": "color",
+          "id": "glow_color",
+          "label": "Glow behind the bar",
+          "default": "#3ea0dc"
+        },
+        {
+          "type": "text",
+          "id": "soon_label",
+          "label": "Coming-soon label",
+          "default": "Coming soon"
+        },
+        {
+          "type": "text",
+          "id": "notify_tag",
+          "label": "\"Notify me\" customer tag",
+          "info": "Empty = flavour-<short name>, e.g. flavour-orange."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Bar ring",
+      "blocks": [
+        {
+          "type": "bar"
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,10 @@
+{%- doc -%}
+  Visible "[PLACEHOLDER – …]" marker for content that must come from the
+  supplier label or the admin. Turn all of these off at once with
+  Theme settings → Barre Cacao → "Show [PLACEHOLDER] markers".
+
+  @param {string} text - what's missing
+{%- enddoc -%}
+{%- if settings.bc_show_placeholders -%}
+  <span class="bc-todo">[PLACEHOLDER – {{ text }}]</span>
+{%- endif -%}

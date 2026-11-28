@@ -1,0 +1,513 @@
+{%- comment -%}
+  BC · Flavour page: one page per bar that isn't on sale yet. A full-colour
+  stage with the bar (it floats and follows the pointer), what to expect,
+  an email sign-up, and links to the other bars. Once the bar is a real
+  product, pick it in the homepage ring and retire this page.
+{%- endcomment -%}
+{%- liquid
+  assign bar_alt = section.settings.name | append: ' bar, front of pack'
+  if section.settings.image.alt != blank
+    assign bar_alt = section.settings.image.alt
+  endif
+  assign form_id = 'BcFlavourNotify-' | append: section.id
+  assign bar_product = section.settings.product
+  if bar_product == blank and request.page_type == 'product'
+    assign bar_product = product
+  endif
+  assign buy_id = 'BcFlavourBuy-' | append: section.id
+-%}
+{{ 'bc-ring.css' | asset_url | stylesheet_tag }}
+
+<section
+  class="bc-flavour"
+  style="--bc-flavour-bg: {{ section.settings.bg_color }}; --bc-flavour-ink: {{ section.settings.ink_color }}; --bc-bar-wrap: {{ section.settings.bg_color }};"
+  aria-labelledby="BcFlavourTitle-{{ section.id }}"
+>
+  {%- if section.settings.show_hero -%}
+  <div class="bc-container bc-flavour__grid">
+    <div class="bc-flavour__copy bc-flavour__copy--head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-flavour__eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- comment -%} On a product page the product title below is the h1. {%- endcomment -%}
+      {%- assign name_tag = 'h1' -%}
+      {%- if request.page_type == 'product' -%}
+        {%- assign name_tag = 'p' -%}
+      {%- endif -%}
+      <{{ name_tag }} id="BcFlavourTitle-{{ section.id }}" class="bc-display bc-flavour__name">{{ section.settings.name | escape }}</{{ name_tag }}>
+    </div>
+
+    {%- comment -%} Everything else sits under the pack (CSS order): headline, text, then price and buttons or the sign-up. {%- endcomment -%}
+    <div class="bc-flavour__copy bc-flavour__copy--foot">
+      {%- if section.settings.headline != blank -%}
+        <p class="bc-display bc-flavour__headline">{{ section.settings.headline | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="bc-flavour__text rte">{{ section.settings.text }}</div>
+      {%- endif -%}
+      {%- if bar_product != blank -%}
+        <div class="bc-flavour__buy">
+          <div class="bc-flavour__price">
+            {%- render 'bc-price', product: bar_product, class: 'bc-price--lg', show_sold_out: true -%}
+            {%- capture net_qty -%}{%- render 'bc-net-qty', product: bar_product -%}{%- endcapture -%}
+            {%- if net_qty != blank -%}
+              <span class="bc-chip">{{ net_qty }}</span>
+            {%- endif -%}
+          </div>
+          <div class="bc-flavour__ctas">
+            {%- render 'bc-buy-form',
+              product: bar_product,
+              form_id: buy_id,
+              label: section.settings.buy_label,
+              size: 'lg',
+              kit: true,
+              show_qty: true,
+              max_qty: 10,
+              toast_name: section.settings.name
+            -%}
+            {%- if section.settings.more_label != blank -%}
+              <a href="{{ section.settings.more_href | escape }}" class="bc-btn bc-btn--ghost bc-btn--lg" data-bc-anchor>
+                {{- section.settings.more_label | escape -}}
+              </a>
+            {%- endif -%}
+          </div>
+        </div>
+      {%- elsif section.settings.status != blank -%}
+        <p class="bc-flavour__status">{{ section.settings.status | escape }}</p>
+      {%- endif -%}
+
+      {%- if section.settings.show_notify and bar_product == blank -%}
+        {%- render 'bc-notify',
+          id: form_id,
+          name: section.settings.name,
+          tag: section.settings.notify_tag,
+          button: section.settings.notify_button,
+          label: section.settings.notify_label,
+          done: section.settings.notify_done
+        -%}
+        <script src="{{ 'bc-notify.js' | asset_url }}" defer="defer"></script>
+      {%- endif -%}
+    </div>
+
+    <div class="bc-ring bc-ring--solo" data-bc-ring>
+      <div class="bc-ring__pin">
+        <div class="bc-ring__viewport" data-bc-ring-viewport>
+          <ul class="bc-ring__bars" role="list" data-bc-ring-bars>
+            <li class="bc-ring__item" data-bc-ring-item data-index="0">
+              <span class="bc-ring__bar">
+                <span class="bc-ring__float">
+                  <span class="bc-ring__box">
+                    <span class="bc-ring__face bc-ring__face--front">
+                      {%- if section.settings.image != blank -%}
+                        {{-
+                          section.settings.image
+                          | image_url: width: 900
+                          | image_tag:
+                            class: 'bc-ring__img',
+                            loading: 'eager',
+                            fetchpriority: 'high',
+                            sizes: '(min-width: 750px) 300px, 50vw',
+                            widths: '360, 540, 720, 900',
+                            alt: bar_alt
+                        -}}
+                      {%- elsif section.settings.image_asset != blank -%}
+                        <img
+                          class="bc-ring__img"
+                          src="{{ section.settings.image_asset | asset_url }}"
+                          alt="{{ bar_alt | escape }}"
+                          width="720"
+                          height="1400"
+                          loading="eager"
+                          fetchpriority="high"
+                          decoding="async"
+                          draggable="false"
+                        >
+                      {%- endif -%}
+                      <span class="bc-ring__shine" aria-hidden="true"></span>
+                    </span>
+                    <span class="bc-ring__face bc-ring__face--back" aria-hidden="true"></span>
+                    <span class="bc-ring__face bc-ring__face--left" aria-hidden="true"></span>
+                    <span class="bc-ring__face bc-ring__face--right" aria-hidden="true"></span>
+                    <span class="bc-ring__face bc-ring__face--top" aria-hidden="true"></span>
+                    <span class="bc-ring__face bc-ring__face--bottom" aria-hidden="true"></span>
+                  </span>
+                </span>
+                <span class="bc-ring__shadow" aria-hidden="true"></span>
+              </span>
+            </li>
+          </ul>
+          {%- if section.settings.stamp_text != blank -%}
+            {%- comment -%} A round stamp like the sticker on the pack: the words turn slowly, faster when you point at the bar (assets/bc-motion.js). {%- endcomment -%}
+            {%- assign stamp_path = 'BcStamp-' | append: section.id -%}
+            <span class="bc-stamp" data-bc-stamp aria-hidden="true">
+              <svg class="bc-stamp__ring" viewBox="0 0 200 200" focusable="false">
+                <defs>
+                  <path id="{{ stamp_path }}" d="M100,100 m-73,0 a73,73 0 1,1 146,0 a73,73 0 1,1 -146,0"/>
+                </defs>
+                <text>
+                  <textPath href="#{{ stamp_path }}" textLength="458" lengthAdjust="spacingAndGlyphs">
+                    {{- section.settings.stamp_text | escape -}}
+                  </textPath>
+                </text>
+              </svg>
+              <img
+                class="bc-stamp__mark"
+                src="{{ 'bc-bull-icon.webp' | asset_url }}"
+                alt=""
+                width="600"
+                height="600"
+                loading="lazy"
+                decoding="async"
+              >
+            </span>
+          {%- endif -%}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {%- endif -%}
+
+  {%- if section.settings.marquee != blank -%}
+    <div class="bc-flavour__marquee" aria-hidden="true">
+      <div class="bc-flavour__marquee-track">
+        {%- for i in (1..8) -%}
+          <span>{{ section.settings.marquee | escape }}</span>
+        {%- endfor -%}
+      </div>
+    </div>
+  {%- endif -%}
+
+  {%- assign notes = section.blocks | where: 'type', 'note' -%}
+  {%- if notes.size > 0 -%}
+    {%- comment -%}
+      Scroll story: the stage sticks while the visitor scrolls. The wrapper peels off, the bar snaps in two,
+      the ingredient flies out around it, and the notes appear one by one. Driven by --bc-p* (assets/bc-story.js).
+      Without JS or with reduced motion it is a still picture with every note listed.
+    {%- endcomment -%}
+    {%- liquid
+      comment
+        One entry per flying piece: x, y (% of the stage from its centre), size (rem), spin (deg), depth (0.6 far – 1.4 near)
+      endcomment
+      assign bit_spots = '-40,-30,9,-40,1.2|38,-34,7,60,0.8|-30,6,6,120,0.7|34,2,10,-80,1.3|-42,34,8,30,1|40,36,6.5,-150,0.9|-16,-40,5.5,200,0.7|18,-42,7.5,-20,1.1|-22,38,7,90,1.2|14,40,5,-110,0.7|-47,-4,5,160,0.8|47,-12,5.5,-60,0.9|-8,30,4.5,45,0.6|26,22,4.5,-30,0.6' | split: '|'
+    -%}
+    <div
+      class="bc-story"
+      data-bc-story
+      style="--bc-story-notes: {{ notes.size }};{% if section.settings.bit_asset != blank %} --bc-bit: url('{{ section.settings.bit_asset | asset_url }}');{% endif %}"
+    >
+      <div class="bc-story__pin">
+        {%- if section.settings.notes_heading != blank -%}
+          <h2 class="bc-display bc-story__heading">{{ section.settings.notes_heading | escape }}</h2>
+        {%- endif -%}
+
+        {%- if section.settings.bit_asset != blank -%}
+          <div class="bc-story__bits" aria-hidden="true">
+            {%- for spot in bit_spots -%}
+              {%- assign v = spot | split: ',' -%}
+              <img
+                class="bc-story__bit"
+                src="{{ section.settings.bit_asset | asset_url }}"
+                alt=""
+                width="100"
+                height="100"
+                loading="lazy"
+                decoding="async"
+                style="--x: {{ v[0] }}; --y: {{ v[1] }}; --size: {{ v[2] }}rem; --spin: {{ v[3] }}deg; --depth: {{ v[4] }};"
+              >
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+
+        <div class="bc-story__bar" aria-hidden="true">
+          <span class="bc-story__half bc-story__half--top">
+            {%- for i in (1..6) -%}<i></i>{%- endfor -%}
+          </span>
+          <span class="bc-story__half bc-story__half--bottom">
+            {%- for i in (1..6) -%}<i></i>{%- endfor -%}
+          </span>
+          <span class="bc-story__crumbs">
+            {%- for i in (1..6) -%}<i></i>{%- endfor -%}
+          </span>
+          <span class="bc-story__wrap">
+            {%- if section.settings.image != blank -%}
+              {{ section.settings.image | image_url: width: 720 | image_tag: loading: 'lazy', alt: '' }}
+            {%- elsif section.settings.image_asset != blank -%}
+              <img src="{{ section.settings.image_asset | asset_url }}" alt="" width="720" height="1400" loading="lazy" decoding="async">
+            {%- endif -%}
+          </span>
+        </div>
+
+        <ol class="bc-story__notes" role="list">
+          {%- for block in notes -%}
+            <li class="bc-story__note" data-bc-story-note {{ block.shopify_attributes }}>
+              <h3 class="bc-display bc-story__note-title">{{ block.settings.title | escape }}</h3>
+              <p>{{ block.settings.text | escape }}</p>
+            </li>
+          {%- endfor -%}
+        </ol>
+      </div>
+    </div>
+    <script src="{{ 'bc-story.js' | asset_url }}" defer="defer"></script>
+  {%- endif -%}
+
+  {%- assign others = section.blocks | where: 'type', 'bar' -%}
+  {%- if others.size > 0 -%}
+    <div class="bc-container bc-flavour__others">
+      {%- if section.settings.others_heading != blank -%}
+        <h2 class="bc-display bc-flavour__h2">{{ section.settings.others_heading | escape }}</h2>
+      {%- endif -%}
+      <ul class="bc-flavour__other-list" role="list">
+        {%- for block in others -%}
+          {%- liquid
+            assign other_url = block.settings.url
+            if block.settings.product != blank
+              assign other_url = block.settings.product.url
+            endif
+          -%}
+          <li {{ block.shopify_attributes }}>
+            <a class="bc-flavour__other" href="{{ other_url | default: routes.root_url }}" style="--bc-other: {{ block.settings.color }};">
+              {%- if block.settings.image_asset != blank -%}
+                <img
+                  src="{{ block.settings.image_asset | asset_url }}"
+                  alt=""
+                  width="360"
+                  height="700"
+                  loading="lazy"
+                  decoding="async"
+                >
+              {%- endif -%}
+              <span class="bc-display bc-flavour__other-name">{{ block.settings.name | escape }}</span>
+              {%- if block.settings.label != blank -%}
+                <span class="bc-flavour__other-label">{{ block.settings.label | escape }}</span>
+              {%- endif -%}
+            </a>
+          </li>
+        {%- endfor -%}
+      </ul>
+    </div>
+  {%- endif -%}
+</section>
+<script src="{{ 'bc-ring.js' | asset_url }}" defer="defer"></script>
+
+{% schema %}
+{
+  "name": "BC · Flavour page",
+  "tag": "div",
+  "class": "bc-section-flavour",
+  "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_hero",
+      "label": "Show the top part (name, bar, buy or sign-up)",
+      "default": true,
+      "info": "Turn off to use this section only for the notes or the other-bars row."
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Empty on a product page = that product. Empty elsewhere = coming soon, with the email sign-up."
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Buy button label",
+      "default": "Add to cart"
+    },
+    {
+      "type": "text",
+      "id": "more_label",
+      "label": "Second button label"
+    },
+    {
+      "type": "text",
+      "id": "more_href",
+      "label": "Second button link",
+      "default": "#the-bar"
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Small line above the name",
+      "default": "70% dark chocolate"
+    },
+    {
+      "type": "text",
+      "id": "name",
+      "label": "Flavour name",
+      "default": "Flavour"
+    },
+    {
+      "type": "text",
+      "id": "headline",
+      "label": "Headline"
+    },
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "Text"
+    },
+    {
+      "type": "text",
+      "id": "status",
+      "label": "Status pill",
+      "default": "Coming soon"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Page colour",
+      "default": "#3ea0dc"
+    },
+    {
+      "type": "color",
+      "id": "ink_color",
+      "label": "Text colour",
+      "default": "#3d2117"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "Front of pack",
+      "info": "Flat, tightly cropped front of the wrapper, upright. About 720 × 1400 px."
+    },
+    {
+      "type": "text",
+      "id": "image_asset",
+      "label": "Theme-asset fallback image"
+    },
+    {
+      "type": "text",
+      "id": "bit_asset",
+      "label": "Flying ingredient (theme asset)",
+      "info": "A small picture of the ingredient, e.g. bc-bit-orange.svg. It flies around the bar as the visitor scrolls."
+    },
+    {
+      "type": "text",
+      "id": "marquee",
+      "label": "Scrolling line"
+    },
+    {
+      "type": "text",
+      "id": "stamp_text",
+      "label": "Round stamp beside the bar",
+      "default": "NO ADDED SUGAR · 70% DARK · ",
+      "info": "The words go once round the stamp. Clear it to hide the stamp."
+    },
+    {
+      "type": "header",
+      "content": "Email sign-up"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_notify",
+      "label": "Show the sign-up",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "notify_label",
+      "label": "Field label (read out by screen readers)",
+      "default": "Get an email the day it lands"
+    },
+    {
+      "type": "text",
+      "id": "notify_button",
+      "label": "Button",
+      "default": "Notify me when it lands"
+    },
+    {
+      "type": "text",
+      "id": "notify_done",
+      "label": "Thank-you message (read out by screen readers)",
+      "default": "We'll email you the day it lands."
+    },
+    {
+      "type": "text",
+      "id": "notify_tag",
+      "label": "Customer tag",
+      "info": "Added to the subscriber in Shopify so you know which bar they asked about.",
+      "default": "flavour"
+    },
+    {
+      "type": "header",
+      "content": "Headings"
+    },
+    {
+      "type": "text",
+      "id": "notes_heading",
+      "label": "Notes heading",
+      "default": "What we're going for"
+    },
+    {
+      "type": "text",
+      "id": "others_heading",
+      "label": "Other bars heading",
+      "default": "Meet the rest"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "note",
+      "name": "Note",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Title",
+          "default": "Note"
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text"
+        }
+      ]
+    },
+    {
+      "type": "bar",
+      "name": "Other bar",
+      "settings": [
+        {
+          "type": "text",
+          "id": "name",
+          "label": "Name",
+          "default": "Bar"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "Small label"
+        },
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product (if it's on sale)"
+        },
+        {
+          "type": "url",
+          "id": "url",
+          "label": "Or: page link"
+        },
+        {
+          "type": "text",
+          "id": "image_asset",
+          "label": "Theme-asset image"
+        },
+        {
+          "type": "color",
+          "id": "color",
+          "label": "Colour",
+          "default": "#3ea0dc"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Flavour page"
+    }
+  ]
+}
+{% endschema %}

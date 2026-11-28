@@ -1,0 +1,95 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+/*
+ * Barre Cacao flavour page. Edit in the theme editor.
+ */
+{
+  "sections": {
+    "main": {
+      "type": "bc-flavour",
+      "blocks": {
+        "note_1": {
+          "type": "note",
+          "settings": {
+            "title": "Warm",
+            "text": "Saffron you can actually taste, not just read on the label."
+          }
+        },
+        "note_2": {
+          "type": "note",
+          "settings": {
+            "title": "Floral",
+            "text": "A soft, honeyed note against the dark chocolate."
+          }
+        },
+        "note_3": {
+          "type": "note",
+          "settings": {
+            "title": "Slow",
+            "text": "One square at a time. It lingers."
+          }
+        },
+        "bar_hazelnut": {
+          "type": "bar",
+          "settings": {
+            "name": "Hazelnut",
+            "color": "#3ea0dc",
+            "image_asset": "bc-pack-front-360.webp",
+            "product": "70-dark-chocolate-with-hazelnuts",
+            "label": "On sale now"
+          }
+        },
+        "bar_orange": {
+          "type": "bar",
+          "settings": {
+            "name": "Orange",
+            "color": "#f47b2a",
+            "image_asset": "bc-pack-orange-360.webp",
+            "url": "shopify://pages/orange",
+            "label": "Coming soon"
+          }
+        },
+        "bar_blueberry": {
+          "type": "bar",
+          "settings": {
+            "name": "Blueberry",
+            "color": "#8f7fe0",
+            "image_asset": "bc-pack-blueberry-360.webp",
+            "url": "shopify://pages/blueberry",
+            "label": "Coming soon"
+          }
+        }
+      },
+      "block_order": [
+        "note_1",
+        "note_2",
+        "note_3",
+        "bar_hazelnut",
+        "bar_orange",
+        "bar_blueberry"
+      ],
+      "settings": {
+        "name": "Saffron",
+        "headline": "Dark chocolate. Gone golden.",
+        "text": "",
+        "bg_color": "#f5be3c",
+        "ink_color": "#3d2117",
+        "image_asset": "bc-pack-saffron-720.webp",
+        "marquee": "Good as gold · ",
+        "notify_tag": "flavour-saffron",
+        "bit_asset": "bc-bit-saffron.svg",
+        "eyebrow": ""
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

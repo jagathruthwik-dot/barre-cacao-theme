@@ -1,0 +1,121 @@
+{%- doc -%}
+  Looping, muted, decorative background video.
+
+  Source priority (first match wins):
+    1. Direct file URLs (paste from Content → Files): url_1080, url_720, url_webm
+    2. A Shopify-hosted video picked with a `video` setting (uses its MP4 renditions)
+    3. Theme-asset fallback: "<fallback>-1080.mp4", "-720.mp4", "-1080.webm", "-poster.webp"
+  Phones (< 750px) get the 720p file via <source media>.
+
+  @param {string} id - unique element id (used by the pause/play toggle)
+  @param {object} [video] - `video` setting value
+  @param {string} [url_1080] - direct URL to the 1080p MP4
+  @param {string} [url_720] - direct URL to the 720p MP4
+  @param {string} [url_webm] - direct URL to the WebM (VP9)
+  @param {image} [poster] - poster image override
+  @param {string} [fallback] - theme asset base name, e.g. "bc-hero-chop"
+  @param {boolean} [lazy] - true for anything below the fold (sources load near the viewport)
+  @param {string} [class] - extra classes
+{%- enddoc -%}
+{%- liquid
+  assign src_1080 = url_1080
+  assign src_720 = url_720
+  assign src_webm = url_webm
+  assign poster_url = ''
+
+  if src_1080 == blank and src_720 == blank and src_webm == blank
+    if video != blank
+      assign h_small = 0
+      assign h_large = 0
+      for source in video.sources
+        if source.format == 'mp4'
+          if source.height <= 720 and source.height > h_small
+            assign h_small = source.height
+            assign src_720 = source.url
+          endif
+          if source.height <= 1080 and source.height > h_large
+            assign h_large = source.height
+            assign src_1080 = source.url
+          endif
+        endif
+      endfor
+      if video.preview_image != blank
+        assign poster_url = video.preview_image | image_url: width: 1280
+      endif
+    elsif fallback != blank
+      assign asset_1080 = fallback | append: '-1080.mp4'
+      assign asset_720 = fallback | append: '-720.mp4'
+      assign asset_webm = fallback | append: '-1080.webm'
+      assign asset_poster = fallback | append: '-poster.webp'
+      assign src_1080 = asset_1080 | asset_url
+      assign src_720 = asset_720 | asset_url
+      assign src_webm = asset_webm | asset_url
+      assign poster_url = asset_poster | asset_url
+    endif
+  endif
+
+  if src_1080 == blank
+    assign src_1080 = src_720
+  endif
+  if poster != blank
+    assign poster_url = poster | image_url: width: 1280
+  endif
+
+  assign src_attr = 'src'
+  if lazy
+    assign src_attr = 'data-src'
+  endif
+-%}
+{%- if src_1080 != blank or src_webm != blank -%}
+  <video
+    id="{{ id }}"
+    class="bc-video {{ class }}"
+    {% unless lazy %}
+      autoplay
+    {% endunless %}
+    muted
+    loop
+    playsinline
+    preload="metadata"
+    {% if poster_url != blank %}
+      poster="{{ poster_url }}"
+    {% endif %}
+    {% if lazy %}
+      data-bc-lazy
+    {% endif %}
+    data-bc-video
+    aria-hidden="true"
+    tabindex="-1"
+    disablepictureinpicture
+    disableremoteplayback
+  >
+    {%- if src_720 != blank and src_720 != src_1080 -%}
+      <source {{ src_attr }}="{{ src_720 }}" type="video/mp4" media="(max-width: 749px)">
+    {%- endif -%}
+    {%- if src_webm != blank -%}
+      <source {{ src_attr }}="{{ src_webm }}" type="video/webm">
+    {%- endif -%}
+    {%- if src_1080 != blank -%}
+      <source {{ src_attr }}="{{ src_1080 }}" type="video/mp4">
+    {%- endif -%}
+  </video>
+  {%- unless lazy -%}
+    <script>
+      (function (v) {
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          v.removeAttribute('autoplay');
+          v.pause();
+        }
+      })(document.currentScript.previousElementSibling);
+    </script>
+  {%- endunless -%}
+{%- elsif poster_url != blank -%}
+  <img
+    class="bc-video bc-video--poster-only {{ class }}"
+    src="{{ poster_url }}"
+    alt=""
+    width="1280"
+    height="720"
+    loading="{% if lazy %}lazy{% else %}eager{% endif %}"
+  >
+{%- endif -%}

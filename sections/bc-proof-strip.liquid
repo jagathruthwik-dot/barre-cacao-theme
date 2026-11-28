@@ -1,0 +1,163 @@
+<section
+  class="bc-proof bc-surface bc-surface--{{ section.settings.background }}"
+  aria-label="{{ section.settings.label | escape }}"
+>
+  <div class="bc-proof__viewport">
+    <div class="bc-proof__track">
+      {%- for pass in (1..2) -%}
+        <ul
+          class="bc-proof__list{% if pass == 2 %} bc-proof__list--clone{% endif %}"
+          role="list"
+          {% if pass == 2 %}
+            aria-hidden="true"
+          {% endif %}
+        >
+          {%- for block in section.blocks -%}
+            {%- liquid
+              assign fact_text = block.settings.text
+              if settings.allow_sugar_free_claim and block.settings.text_sugar_free != blank
+                assign fact_text = block.settings.text_sugar_free
+              endif
+            -%}
+            <li
+              class="bc-proof__item"
+              {% if pass == 1 %}
+                {{ block.shopify_attributes }}
+              {% endif %}
+            >
+              <span class="bc-proof__icon bc-doodle">
+                {%- render 'bc-slot',
+                  image: block.settings.icon,
+                  label: 'DOODLE',
+                  asset: block.settings.icon_asset,
+                  ratio: '1 / 1',
+                  kind: 'doodle',
+                  sizes: '64px',
+                  widths: '64, 128, 192',
+                  decorative: true
+                -%}
+              </span>
+              <span class="bc-proof__text">{{ fact_text | escape }}</span>
+            </li>
+          {%- endfor -%}
+        </ul>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "BC · Proof strip",
+  "class": "bc-proof-section",
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "text",
+      "id": "label",
+      "label": "Accessible label",
+      "default": "What's in the bar, in short"
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        {
+          "value": "paper",
+          "label": "Paper"
+        },
+        {
+          "value": "panel-1",
+          "label": "Panel 1"
+        },
+        {
+          "value": "panel-2",
+          "label": "Panel 2"
+        },
+        {
+          "value": "panel-3",
+          "label": "Panel 3"
+        },
+        {
+          "value": "panel-4",
+          "label": "Panel 4 (dark)"
+        },
+        {
+          "value": "ink",
+          "label": "Ink"
+        }
+      ],
+      "default": "panel-4"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "fact",
+      "name": "Fact",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "icon",
+          "label": "Doodle icon",
+          "info": "Small square doodle, transparent background."
+        },
+        {
+          "type": "text",
+          "id": "icon_asset",
+          "label": "Built-in doodle (theme file)",
+          "info": "Shown when no image is picked above. Clear it to show the empty placeholder."
+        },
+        {
+          "type": "text",
+          "id": "text",
+          "label": "Text",
+          "default": "70% cacao"
+        },
+        {
+          "type": "text",
+          "id": "text_sugar_free",
+          "label": "Text (sugar-free version)",
+          "info": "Optional. Only shown when \"Allow zero sugar / sugar-free wording\" is ON."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Proof strip",
+      "blocks": [
+        {
+          "type": "fact",
+          "settings": {
+            "text": "70% cacao",
+            "icon_asset": "bc-icon-cacao.svg"
+          }
+        },
+        {
+          "type": "fact",
+          "settings": {
+            "text": "Roasted hazelnuts",
+            "icon_asset": "bc-icon-hazelnut.svg"
+          }
+        },
+        {
+          "type": "fact",
+          "settings": {
+            "text": "No added sugar",
+            "text_sugar_free": "Zero sugar",
+            "icon_asset": "bc-icon-no-sugar.svg"
+          }
+        },
+        {
+          "type": "fact",
+          "settings": {
+            "text": "No maltitol, no stevia",
+            "icon_asset": "bc-icon-no-leaf.svg"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

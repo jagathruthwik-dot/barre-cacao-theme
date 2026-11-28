@@ -1,0 +1,50 @@
+{%- doc -%}
+  Product structured data. Price, currency and availability come from Shopify.
+
+  @param {product} product - the bar
+  @param {image} [image] - packaging image to use if the product has no media
+{%- enddoc -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign ld_image = product.featured_media.preview_image | default: image
+  assign ld_url = request.origin | append: product.url
+  if v.available
+    assign ld_availability = 'https://schema.org/InStock'
+  else
+    assign ld_availability = 'https://schema.org/OutOfStock'
+  endif
+  assign ld_description = product.description | strip_html | strip_newlines | truncate: 500
+  if ld_description == blank
+    assign ld_description = page_description | default: product.title
+  endif
+-%}
+{%- if product != blank and v != blank -%}
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": {{ product.title | json }},
+      "url": {{ ld_url | json }},
+      {%- if ld_image != blank %}
+        "image": [{{ ld_image | image_url: width: 1200 | prepend: 'https:' | json }}],
+      {%- endif %}
+      "description": {{ ld_description | json }},
+      "brand": { "@type": "Brand", "name": {{ product.vendor | default: shop.name | json }} },
+      {%- if v.sku != blank %}
+        "sku": {{ v.sku | json }},
+      {%- endif %}
+      {%- if v.barcode != blank %}
+        "gtin": {{ v.barcode | json }},
+      {%- endif %}
+      "offers": {
+        "@type": "Offer",
+        "url": {{ ld_url | json }},
+        "priceCurrency": {{ cart.currency.iso_code | json }},
+        "price": {{ v.price | divided_by: 100.0 | json }},
+        "availability": {{ ld_availability | json }},
+        "itemCondition": "https://schema.org/NewCondition",
+        "seller": { "@type": "Organization", "name": {{ settings.bc_brand_name | default: shop.name | json }} }
+      }
+    }
+  </script>
+{%- endif -%}

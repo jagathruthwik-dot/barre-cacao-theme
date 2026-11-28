@@ -1,0 +1,145 @@
+/* The roaming bull (snippets/bc-mascot.liquid, assets/bc-mascot.js) */
+.bc-mascot {
+  --bc-mascot-w: clamp(9rem, 10vw, 15rem);
+  position: fixed;
+  z-index: 14;
+  bottom: 0;
+  left: var(--bc-mascot-x, 86vw);
+  width: var(--bc-mascot-w);
+  margin-left: calc(var(--bc-mascot-w) / -2);
+  pointer-events: none;
+  transition: left 0.42s linear;
+}
+html.bc-intro-playing .bc-mascot {
+  display: none;
+}
+/* Hidden below the edge until the script brings him up. */
+.bc-mascot__hop {
+  position: relative;
+  transform: translateY(105%);
+}
+.bc-mascot.is-flipped .bc-mascot__body {
+  transform: scaleX(-1);
+}
+.bc-mascot__body {
+  position: relative;
+  transform-origin: 50% 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+.bc-mascot.is-up .bc-mascot__img {
+  animation: bc-mascot-breathe 2.6s ease-in-out infinite;
+}
+.bc-mascot__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 0.4rem 0.6rem rgba(0, 0, 0, 0.3));
+  user-select: none;
+}
+@keyframes bc-mascot-breathe {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.015, 0.975) rotate(-1.2deg);
+  }
+}
+/* Eyelids: closed for an instant to blink. Sized and placed over the eyes in the artwork. */
+.bc-mascot__lid {
+  position: absolute;
+  top: 36.5%;
+  width: 15%;
+  height: 12%;
+  border-radius: 50%;
+  background: #1c1512;
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+}
+.bc-mascot__lid--l {
+  left: 34.5%;
+  transform: scaleY(0) rotate(-6deg);
+}
+.bc-mascot__lid--r {
+  left: 51%;
+  width: 16%;
+  transform: scaleY(0) rotate(8deg);
+}
+.bc-mascot.is-blinking .bc-mascot__lid {
+  animation: bc-mascot-blink 0.22s ease-in-out;
+}
+@keyframes bc-mascot-blink {
+  0%,
+  100% {
+    transform: scaleY(0);
+  }
+  45%,
+  60% {
+    transform: scaleY(1);
+  }
+}
+/* Snort: two puffs from the nostrils. */
+.bc-mascot__puff {
+  position: absolute;
+  top: 74%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f4ead5;
+  opacity: 0;
+}
+.bc-mascot__puff--l {
+  left: 36%;
+  --dx: -160%;
+}
+.bc-mascot__puff--r {
+  left: 54%;
+  --dx: 160%;
+}
+.bc-mascot.is-snorting .bc-mascot__puff {
+  animation: bc-mascot-puff 0.7s ease-out;
+}
+@keyframes bc-mascot-puff {
+  0% {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), 120%) scale(2.2);
+  }
+}
+.bc-mascot__say {
+  position: absolute;
+  bottom: 96%;
+  left: 50%;
+  padding: 0.6rem 1.2rem;
+  border: 0.2rem solid #3d2117;
+  border-radius: 1.4rem;
+  background: #fbf6ec;
+  color: #3d2117;
+  font-family: var(--bc-font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 0.8rem) scale(0.8);
+  transition: opacity 0.2s ease, transform 0.3s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+.bc-mascot.is-saying .bc-mascot__say {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-mascot {
+    transition: none;
+  }
+  .bc-mascot__hop {
+    transform: translateY(22%);
+  }
+  .bc-mascot.is-up .bc-mascot__img {
+    animation: none;
+  }
+}

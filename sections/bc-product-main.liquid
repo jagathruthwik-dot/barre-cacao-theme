@@ -1,0 +1,407 @@
+{%- liquid
+  assign bc_product = product
+  if bc_product == blank
+    assign bc_product = section.settings.product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+
+  assign form_id = 'BcBuy-' | append: section.id
+  assign gallery_id = 'BcGallery-' | append: section.id
+  assign net_qty = ''
+  if bc_product != blank
+    capture net_qty
+      render 'bc-net-qty', product: bc_product
+    endcapture
+  endif
+-%}
+{%- capture slides -%}
+  front|PACKAGING – front of [NETQTY] bar (approx 3:4)|FRONT|front of pack|bc-front-cream-800.webp|contain|front of the pack
+  back|PACKAGING – back (with ingredients)|BACK|back of pack with ingredients|bc-mockup-sq-800.webp|cover|the bar on a blue background with cacao doodles
+  angled|PACKAGING – angled 3/4 view|3/4|angled view of the pack|bc-angled-peach-800.webp|cover|angled view of the pack
+  broken|PACKAGING – bar broken open|OPEN|bar broken open|bc-art-broken-bar.svg|contain|illustration of a broken bar with hazelnuts
+{%- endcapture -%}
+{%- liquid
+  assign net_label = ''
+  if net_qty != blank
+    assign net_label = net_qty | append: ' '
+  endif
+  assign slides = slides | replace: '[NETQTY] ', net_label
+  assign slide_rows = slides | strip | newline_to_br | split: '<br />'
+-%}
+
+<product-component
+  {% if bc_product != blank %}
+    view-event-payload="{{ bc_product | standard_event_data: 'view', context: 'page' | escape }}"
+  {% endif %}
+>
+  <section
+    id="{{ section.settings.anchor | default: 'the-bar' | handleize }}"
+    class="bc-pdp bc-surface bc-surface--{{ section.settings.background }}"
+    aria-labelledby="BcPdpTitle-{{ section.id }}"
+  >
+    <div class="bc-container bc-pdp__grid">
+      <div class="bc-gallery" data-bc-gallery>
+        <div
+          id="{{ gallery_id }}"
+          class="bc-gallery__track"
+          data-bc-gallery-track
+          role="region"
+          aria-label="Product images and videos"
+          tabindex="0"
+        >
+          {%- for row in slide_rows -%}
+            {%- liquid
+              assign parts = row | strip | split: '|'
+              assign key = 'image_' | append: parts[0]
+              assign slide_alt = bc_product.title | default: 'Barre Cacao' | append: ', ' | append: parts[3]
+              assign f_asset = ''
+              if section.settings.use_builtin_art
+                assign f_asset = parts[4]
+              endif
+              assign f_fit = parts[5]
+              assign f_alt = bc_product.title | default: 'Barre Cacao' | append: ', ' | append: parts[6]
+              assign is_first = false
+              if forloop.first
+                assign is_first = true
+              endif
+            -%}
+            <div class="bc-gallery__slide" id="{{ gallery_id }}-{{ parts[0] }}" data-bc-slide>
+              {%- if is_first -%}
+                {%- render 'bc-slot',
+                  image: section.settings[key],
+                  label: parts[1],
+                  alt: slide_alt,
+                  asset: f_asset,
+                  asset_alt: f_alt,
+                  fit: f_fit,
+                  ratio: '3 / 4',
+                  kind: 'packaging',
+                  sizes: '(min-width: 990px) 50vw, 100vw',
+                  loading: 'eager',
+                  high_priority: true
+                -%}
+              {%- else -%}
+                {%- render 'bc-slot',
+                  image: section.settings[key],
+                  label: parts[1],
+                  alt: slide_alt,
+                  asset: f_asset,
+                  asset_alt: f_alt,
+                  fit: f_fit,
+                  ratio: '3 / 4',
+                  kind: 'packaging',
+                  sizes: '(min-width: 990px) 50vw, 100vw'
+                -%}
+              {%- endif -%}
+            </div>
+          {%- endfor -%}
+
+          {%- for i in (1..2) -%}
+            {%- liquid
+              assign v_key = 'video_' | append: i
+              assign f_key = 'video_' | append: i | append: '_fallback'
+              assign v_obj = section.settings[v_key]
+              assign v_fallback = section.settings[f_key]
+              assign v_el_id = gallery_id | append: '-v' | append: i
+            -%}
+            {%- if v_obj != blank or v_fallback != blank -%}
+              <div class="bc-gallery__slide bc-gallery__slide--video" id="{{ gallery_id }}-video-{{ i }}" data-bc-slide>
+                {%- render 'bc-video',
+                  id: v_el_id,
+                  video: v_obj,
+                  fallback: v_fallback,
+                  lazy: true
+                -%}
+              </div>
+            {%- endif -%}
+          {%- endfor -%}
+        </div>
+
+        <ul class="bc-gallery__thumbs" role="list">
+          {%- for row in slide_rows -%}
+            {%- liquid
+              assign parts = row | strip | split: '|'
+              assign key = 'image_' | append: parts[0]
+              assign t_asset = ''
+              if section.settings.use_builtin_art
+                assign t_asset = parts[4] | replace: '-800.', '-thumb.'
+              endif
+              assign t_label = parts[3]
+              if section.settings[key] == blank and t_asset != blank
+                assign t_label = parts[6]
+              endif
+            -%}
+            <li>
+              <button
+                type="button"
+                class="bc-gallery__thumb"
+                data-bc-thumb="{{ gallery_id }}-{{ parts[0] }}"
+                aria-controls="{{ gallery_id }}"
+                {% if forloop.first %}
+                  aria-current="true"
+                {% endif %}
+              >
+                <span class="visually-hidden">Show {{ t_label }}</span>
+                {%- render 'bc-slot',
+                  image: section.settings[key],
+                  label: parts[2],
+                  asset: t_asset,
+                  ratio: '1 / 1',
+                  kind: 'packaging',
+                  sizes: '72px',
+                  widths: '72, 144, 216',
+                  fit: 'cover',
+                  decorative: true
+                -%}
+              </button>
+            </li>
+          {%- endfor -%}
+          {%- for i in (1..2) -%}
+            {%- liquid
+              assign v_key = 'video_' | append: i
+              assign f_key = 'video_' | append: i | append: '_fallback'
+              assign v_obj = section.settings[v_key]
+              assign v_fallback = section.settings[f_key]
+              assign thumb_url = ''
+              if v_obj != blank and v_obj.preview_image != blank
+                assign thumb_url = v_obj.preview_image | image_url: width: 216
+              elsif v_fallback != blank
+                assign thumb_asset = v_fallback | append: '-thumb.webp'
+                assign thumb_url = thumb_asset | asset_url
+              endif
+            -%}
+            {%- if v_obj != blank or v_fallback != blank -%}
+              <li>
+                <button
+                  type="button"
+                  class="bc-gallery__thumb bc-gallery__thumb--video"
+                  data-bc-thumb="{{ gallery_id }}-video-{{ i }}"
+                  aria-controls="{{ gallery_id }}"
+                >
+                  <span class="visually-hidden">Show video {{ i }}</span>
+                  {%- if thumb_url != blank -%}
+                    <img src="{{ thumb_url }}" alt="" width="216" height="216" loading="lazy">
+                  {%- endif -%}
+                  <span class="bc-gallery__play svg-wrapper" aria-hidden="true">{{- 'icon-play.svg' | inline_asset_content -}}</span>
+                </button>
+              </li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      </div>
+
+      <div class="bc-pdp__info" data-bc-sticky-start data-bc-sticky-hide>
+        {%- if section.settings.eyebrow != blank -%}
+          <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+        {%- endif -%}
+        <h1 id="BcPdpTitle-{{ section.id }}" class="bc-display bc-display--l bc-pdp__title">
+          {{- bc_product.title | default: 'Barre Cacao' | escape -}}
+        </h1>
+        {%- if net_qty != blank -%}
+          <p class="bc-chip">Net quantity: {{ net_qty }}</p>
+        {%- else -%}
+          <p>{% render 'bc-todo', text: 'net quantity (metafield custom.net_quantity)' %}</p>
+        {%- endif -%}
+        {%- if bc_product.description != blank -%}
+          <div class="bc-pdp__intro bc-rte">{{ bc_product.description }}</div>
+        {%- elsif section.settings.intro != blank -%}
+          <div class="bc-pdp__intro bc-rte">{{ section.settings.intro }}</div>
+        {%- endif -%}
+
+        {%- render 'bc-price', product: bc_product, class: 'bc-price--lg', show_sold_out: true -%}
+        {%- render 'bc-buy-form',
+          product: bc_product,
+          form_id: form_id,
+          label: section.settings.buy_label,
+          size: 'lg',
+          show_qty: true,
+          show_total: true,
+          show_dynamic_checkout: section.settings.show_dynamic_checkout,
+          full_width: true,
+          max_qty: section.settings.max_qty,
+          kit: true
+        -%}
+        {%- render 'bc-trust' -%}
+
+        <div class="bc-pdp__details">
+          <details class="bc-details">
+            <summary class="bc-details__summary">
+              <span>Ingredients &amp; nutrition</span>
+              <span class="bc-details__icon" aria-hidden="true"></span>
+            </summary>
+            <div class="bc-details__body">
+              {%- if bc_product != blank -%}
+                {%- render 'bc-nutrition', product: bc_product -%}
+              {%- endif -%}
+            </div>
+          </details>
+          <details class="bc-details" open>
+            <summary class="bc-details__summary">
+              <span>Declarations (as on pack)</span>
+              <span class="bc-details__icon" aria-hidden="true"></span>
+            </summary>
+            <div class="bc-details__body">
+              {%- if bc_product != blank -%}
+                {%- render 'bc-legal', product: bc_product -%}
+              {%- endif -%}
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {%- if bc_product != blank -%}
+    {%- render 'bc-product-jsonld', product: bc_product, image: section.settings.image_front -%}
+  {%- endif -%}
+</product-component>
+
+{% schema %}
+{
+  "name": "BC · Product hero",
+  "class": "bc-pdp-section",
+  "enabled_on": {
+    "templates": [
+      "product"
+    ]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Barre Cacao"
+    },
+    {
+      "type": "richtext",
+      "id": "intro",
+      "label": "Intro",
+      "default": "<p>70% dark chocolate with roasted hazelnuts. Sweetened with allulose. No added sugar, no maltitol, no stevia.</p>"
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Button label",
+      "default": "Add to cart"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_dynamic_checkout",
+      "label": "Show dynamic checkout button",
+      "default": true
+    },
+    {
+      "type": "range",
+      "id": "max_qty",
+      "label": "Max quantity in stepper",
+      "min": 2,
+      "max": 10,
+      "step": 1,
+      "default": 10
+    },
+    {
+      "type": "header",
+      "content": "Packaging slots"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_front",
+      "label": "Front of bar (approx 3:4)"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_back",
+      "label": "Back (with ingredients)"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_angled",
+      "label": "Angled 3/4 view"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_broken",
+      "label": "Bar broken open"
+    },
+    {
+      "type": "checkbox",
+      "id": "use_builtin_art",
+      "label": "Fill empty slots with built-in art",
+      "default": true,
+      "info": "Front of pack, bar photo, angled view and a broken-bar drawing ship with the theme. Any image you pick above replaces its slot."
+    },
+    {
+      "type": "header",
+      "content": "Video thumbs"
+    },
+    {
+      "type": "video",
+      "id": "video_1",
+      "label": "Video 1 from Files"
+    },
+    {
+      "type": "text",
+      "id": "video_1_fallback",
+      "label": "Video 1 theme-asset fallback",
+      "default": "bc-hero-chop"
+    },
+    {
+      "type": "video",
+      "id": "video_2",
+      "label": "Video 2 from Files"
+    },
+    {
+      "type": "text",
+      "id": "video_2_fallback",
+      "label": "Video 2 theme-asset fallback",
+      "default": "bc-melt-splash",
+      "info": "Leave both fields empty to hide a video thumb. broken-bar is left out on purpose (chilli flakes)."
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product (only for previews)",
+      "info": "On a real product page the page's own product is always used."
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        {
+          "value": "paper",
+          "label": "Paper"
+        },
+        {
+          "value": "panel-1",
+          "label": "Panel 1"
+        },
+        {
+          "value": "panel-2",
+          "label": "Panel 2"
+        },
+        {
+          "value": "panel-3",
+          "label": "Panel 3"
+        },
+        {
+          "value": "surface",
+          "label": "Surface"
+        }
+      ],
+      "default": "paper"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "the-bar"
+    }
+  ]
+}
+{% endschema %}

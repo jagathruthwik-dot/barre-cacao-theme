@@ -1,0 +1,156 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+/*
+ * Barre Cacao FAQs page. Edit in the theme editor.
+ */
+{
+  "sections": {
+    "switch": {
+      "type": "bc-switch",
+      "blocks": {
+        "s_1": {
+          "type": "sweetener",
+          "settings": {
+            "label": "Sugar",
+            "kind": "Regular dark chocolate",
+            "title": "Mostly chocolate. Partly sugar.",
+            "text": "Sugar is often 40%+ of the bar. You read the back. You put it back.",
+            "verdict": "no"
+          }
+        },
+        "s_2": {
+          "type": "sweetener",
+          "settings": {
+            "label": "Maltitol",
+            "kind": "\"Sugar-free\" chocolate",
+            "title": "Sweet, with terms and conditions.",
+            "text": "Most \"sugar-free\" bars are sweetened with maltitol, which is known for bloating.",
+            "verdict": "no"
+          }
+        },
+        "s_3": {
+          "type": "sweetener",
+          "settings": {
+            "label": "Stevia",
+            "kind": "The other \"sugar-free\"",
+            "title": "That aftertaste.",
+            "text": "It lingers. It also isn't permitted in chocolate in India, which settles it.",
+            "verdict": "no"
+          }
+        },
+        "s_4": {
+          "type": "sweetener",
+          "settings": {
+            "label": "Allulose",
+            "kind": "Barre Cacao",
+            "title": "Sweetened with allulose.",
+            "text": "A rare sugar that tastes like sugar, found in small amounts in figs and raisins. No added sugar, no maltitol, no stevia.",
+            "verdict": "yes"
+          }
+        }
+      },
+      "block_order": [
+        "s_1",
+        "s_2",
+        "s_3",
+        "s_4"
+      ],
+      "settings": {}
+    },
+    "faq": {
+      "type": "bc-faq",
+      "blocks": {
+        "question_1": {
+          "type": "question",
+          "settings": {
+            "question": "What is allulose?",
+            "answer": "<p>A rare sugar. It turns up naturally in small amounts in foods like figs and raisins, and it tastes like sugar. We use it instead of added sugar.</p>"
+          }
+        },
+        "question_2": {
+          "type": "question",
+          "settings": {
+            "question": "Does it taste sweet like normal chocolate?",
+            "answer": "<p>Sweet, yes. Candy-sweet, no. It's a 70% bar with roasted hazelnuts: rich, toasty, a proper snap, without the punishing bitterness of a 90% bar.</p>"
+          }
+        },
+        "question_3": {
+          "type": "question",
+          "settings": {
+            "question": "Why no maltitol or stevia?",
+            "answer": "<p>Maltitol is known for bloating. Stevia leaves an aftertaste, and it isn't permitted in chocolate in India anyway. Allulose had neither problem, so it got the job.</p>"
+          }
+        },
+        "question_4": {
+          "type": "question",
+          "settings": {
+            "question": "How many grams of sugar are in it?",
+            "answer": "<p>Straight from the nutrition table on the pack:</p>",
+            "source": "sugar"
+          }
+        },
+        "question_5": {
+          "type": "question",
+          "settings": {
+            "question": "Is it vegan?",
+            "answer": "<p>[PLACEHOLDER – confirm from the supplier label (milk solids, shared equipment) before answering.]</p>"
+          }
+        },
+        "question_6": {
+          "type": "question",
+          "settings": {
+            "question": "Allergens?",
+            "answer": "<p>If you have an allergy, please check the pack before eating.</p>",
+            "source": "allergens"
+          }
+        },
+        "question_7": {
+          "type": "question",
+          "settings": {
+            "question": "Shipping time & cost?",
+            "answer": "<p>Shipping is ₹79 per order, and free on orders of ₹747 or more (that's 3 bars). The exact charge is shown at checkout before you pay. We ship across India.</p>",
+            "source": "shipping"
+          }
+        },
+        "question_8": {
+          "type": "question",
+          "settings": {
+            "question": "Returns on food items?",
+            "answer": "<p>It's food, so we can't take returns. If your order arrives damaged, melted or wrong, email us within 48 hours of delivery with your order number and a photo, and we'll replace it or refund you. Full details are in our refund policy.</p>"
+          }
+        },
+        "question_9": {
+          "type": "question",
+          "settings": {
+            "question": "Storage in Indian summers?",
+            "answer": "<p>In peak summer that usually means the fridge. Wrap it well so it doesn't pick up smells, and give it ten minutes out of the fridge before eating for the best snap.</p>",
+            "source": "storage"
+          }
+        }
+      },
+      "block_order": [
+        "question_1",
+        "question_2",
+        "question_3",
+        "question_4",
+        "question_5",
+        "question_6",
+        "question_7",
+        "question_8",
+        "question_9"
+      ],
+      "settings": {}
+    }
+  },
+  "order": [
+    "faq",
+    "switch"
+  ]
+}

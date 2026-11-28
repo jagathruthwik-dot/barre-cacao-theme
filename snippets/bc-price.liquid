@@ -1,0 +1,55 @@
+{%- doc -%}
+  Price line. Everything comes from Shopify: nothing is hardcoded.
+  Shows "MRP" + price + "incl. of all taxes". If compare-at > price, the
+  compare-at is shown struck through as the MRP and price as the selling price.
+
+  @param {product} product - the bar
+  @param {string} [class] - extra classes
+  @param {boolean} [hide_tax_note] - hide the "incl. of all taxes" line
+  @param {boolean} [show_sold_out] - show a Sold out badge when unavailable
+{%- enddoc -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign mrp_label = settings.bc_mrp_label | default: 'MRP'
+  assign tax_note = settings.bc_tax_note | default: 'incl. of all taxes'
+-%}
+<div class="bc-price {{ class }}" data-bc-price>
+  {%- if product == blank or v == blank -%}
+    {%- render 'bc-todo', text: 'price (pick the product in theme settings → Barre Cacao)' -%}
+  {%- else -%}
+    <span class="bc-price__row">
+      {%- if v.compare_at_price > v.price -%}
+        <span class="bc-price__label">{{ mrp_label }}</span>
+        <s class="bc-price__compare">
+          <span class="visually-hidden">{{ 'products.product.price.regular_price' | t }}</span>
+          {{- v.compare_at_price | money -}}
+        </s>
+        <span class="bc-price__now">
+          <span class="visually-hidden">{{ 'products.product.price.sale_price' | t }}</span>
+          {{- v.price | money -}}
+        </span>
+      {%- else -%}
+        <span class="bc-price__label">{{ mrp_label }}</span>
+        <span class="bc-price__now">{{ v.price | money }}</span>
+      {%- endif -%}
+      {%- if show_sold_out and v.available == false -%}
+        <span class="bc-badge">{{ 'products.product.sold_out' | t }}</span>
+      {%- endif -%}
+    </span>
+    {%- unless hide_tax_note -%}
+      <span class="bc-price__tax">{{ tax_note }}</span>
+    {%- endunless -%}
+    {%- if v.unit_price_measurement -%}
+      <span class="bc-price__unit">
+        <span class="visually-hidden">{{ 'products.product.price.unit_price' | t }}</span>
+        {{- v.unit_price | money -}}
+        <span aria-hidden="true">/</span>
+        <span class="visually-hidden">&nbsp;{{ 'accessibility.unit_price_separator' | t }}&nbsp;</span>
+        {%- if v.unit_price_measurement.reference_value != 1 -%}
+          {{- v.unit_price_measurement.reference_value -}}
+        {%- endif -%}
+        {{ v.unit_price_measurement.reference_unit }}
+      </span>
+    {%- endif -%}
+  {%- endif -%}
+</div>

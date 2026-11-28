@@ -1,0 +1,168 @@
+/*
+  Interaction Kit (Barre Cacao subset): AddToCartButton, QuantityStepper, FreeShippingMeter,
+  RollingNumber, ToastStack. Blocks copied from interaction-kit/components/bundle.css.
+  The kit's tokens are mapped onto our own --bc-* variables (no new colours), and only
+  inside kit elements, so nothing else on the site picks them up.
+*/
+:where(.ik-atc, .ik-qty, .ik-ship, .ik-toasts, .ik-roll) {
+  --canvas: var(--bc-color-paper);
+  --surface: var(--bc-color-surface);
+  --surface-sunk: var(--bc-color-panel-3);
+  --ink: var(--bc-color-ink);
+  --ink-muted: var(--bc-color-ink-muted);
+  --line: var(--bc-color-line);
+  --line-strong: var(--bc-color-ink-muted);
+  --accent: var(--bc-color-accent);
+  --on-accent: var(--bc-color-accent-ink);
+  --accent-soft: var(--bc-color-panel-3);
+  --accent-ink: var(--bc-color-accent);
+  --inverse: var(--bc-color-ink);
+  --on-inverse: var(--bc-color-paper);
+  --on-inverse-muted: var(--bc-color-footer-ink-muted);
+  /* We have no teal: "done" states use chocolate and always carry a tick and a word. */
+  --success: var(--bc-color-ink);
+  --danger: var(--bc-color-error);
+  --focus: var(--bc-color-focus);
+  --font-sans: var(--bc-font-body);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --shadow-card: none;
+  --shadow-float: 0 18px 50px color-mix(in srgb, var(--bc-color-ink) 35%, transparent);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 520ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* ---------- shared ---------- */
+.ik-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ik-atc:focus-visible, .ik-qty-btn:focus-visible, .ik-toast-action:focus-visible, .ik-toast-close:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- RollingNumber ---------- */
+.ik-roll { display: inline-flex; position: relative; height: 1.15em; line-height: 1.15em; vertical-align: -0.235em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ik-roll-vis { display: inline-flex; }
+.ik-roll-col, .ik-roll-sym { display: inline-block; height: 1.15em; line-height: 1.15em; }
+.ik-roll-col { overflow: hidden; }
+.ik-roll-strip { display: flex; flex-direction: column; transform: translateY(calc(var(--d) * -1.15em)); transition: transform var(--dur-slow) var(--ease-spring); will-change: transform; }
+.ik-roll-strip > span { display: block; height: 1.15em; text-align: center; }
+
+/* ---------- AddToCartButton ---------- */
+.ik-atc { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 48px; padding: 0 22px 0 18px; border: 0; border-radius: var(--radius-pill); font: 600 15px/20px var(--font-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }
+.ik-atc-sm { height: 40px; padding: 0 16px 0 12px; font-size: 14px; }
+.ik-atc-block { width: 100%; }
+.ik-atc-accent { background: var(--accent); color: var(--on-accent); }
+.ik-atc-ink { background: var(--inverse); color: var(--on-inverse); }
+.ik-atc:hover:not(:disabled) { transform: translateY(-1px); box-shadow: var(--shadow-card); }
+.ik-atc:active:not(:disabled) { transform: translateY(0) scale(0.97); box-shadow: none; }
+.ik-atc:disabled { background: var(--surface-sunk); color: var(--ink-muted); cursor: not-allowed; }
+.ik-atc[aria-busy] { cursor: progress; }
+.ik-atc-icon { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; flex: none; }
+.ik-atc-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.ik-atc-v, .ik-atc-h { transform-origin: 12px 12px; transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-fast); }
+.ik-atc-tick { stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset var(--dur-base) var(--ease-out); }
+.ik-atc-spin { position: absolute; inset: 1px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; opacity: 0; }
+.ik-atc.is-busy .ik-atc-v, .ik-atc.is-busy .ik-atc-h, .ik-atc.is-done .ik-atc-v, .ik-atc.is-done .ik-atc-h { opacity: 0; transform: rotate(90deg) scale(0.2); }
+.ik-atc.is-busy .ik-atc-spin { opacity: 1; animation: ik-spin 700ms linear infinite; }
+.ik-atc.is-done .ik-atc-tick { stroke-dashoffset: 0; transition: stroke-dashoffset var(--dur-base) var(--ease-spring) 80ms; }
+.ik-atc.is-error .ik-atc-v { transform: rotate(45deg); }
+.ik-atc.is-error .ik-atc-h { transform: rotate(45deg); }
+.ik-atc-labels { display: grid; }
+.ik-atc-l { grid-area: 1 / 1; white-space: nowrap; opacity: 0; visibility: hidden; transform: translateY(6px); transition: opacity var(--dur-fast), transform var(--dur-base) var(--ease-out), visibility 0s linear var(--dur-base); }
+.ik-atc.is-idle .ik-atc-l[data-k="idle"], .ik-atc.is-busy .ik-atc-l[data-k="idle"], .ik-atc.is-done .ik-atc-l[data-k="done"],
+.ik-atc.is-error .ik-atc-l[data-k="error"], .ik-atc.is-soldout .ik-atc-l[data-k="soldout"] { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.ik-atc.is-busy .ik-atc-l[data-k="idle"] { opacity: 0.7; }
+@keyframes ik-spin { to { transform: rotate(360deg); } }
+
+/* ---------- QuantityStepper ---------- */
+.ik-qty { display: inline-grid; gap: 6px; font-family: var(--font-sans); }
+.ik-qty-box { display: inline-flex; align-items: center; height: 44px; padding: 2px; border-radius: var(--radius-pill); background: var(--surface-sunk); }
+.ik-qty-sm .ik-qty-box { height: 36px; }
+.ik-qty-btn { display: grid; place-items: center; width: 40px; height: 100%; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--ink); cursor: pointer; transition: background-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.ik-qty-btn svg { width: 18px; height: 18px; }
+.ik-qty-btn:hover { background: var(--surface); }
+.ik-qty-btn:active { transform: scale(0.9); }
+.ik-qty-btn[aria-disabled] { color: var(--ink-muted); }
+.ik-qty-val { min-width: 32px; display: inline-flex; justify-content: center; font: 600 16px/22px var(--font-sans); color: var(--ink); }
+.ik-qty-hint { min-height: 16px; font: 500 12px/16px var(--font-sans); color: var(--ink-muted); }
+
+/* ---------- FreeShippingMeter ---------- */
+.ik-ship { display: grid; gap: var(--space-2); font-family: var(--font-sans); color: var(--ink); }
+.ik-ship-msg { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em; font: 500 14px/20px var(--font-sans); }
+.ik-ship-left { font-weight: 700; }
+.ik-ship-tick { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--success); color: var(--surface); }
+.ik-ship-tick svg { width: 14px; height: 14px; }
+.ik-ship.is-done .ik-ship-msg { color: var(--success); }
+.ik-ship-track { position: relative; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunk); overflow: hidden; }
+.ik-ship-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent-ink); transition: width var(--dur-slow) var(--ease-spring), background-color var(--dur-base); }
+.ik-ship.is-done .ik-ship-fill { background: var(--success); }
+.ik-ship-shine { position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--surface), transparent); opacity: 0.7; animation: ik-shine 900ms var(--ease-in-out) forwards; }
+@keyframes ik-shine { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+/* ---------- ToastStack ---------- */
+.ik-toasts { z-index: 60; width: min(380px, calc(100vw - 32px)); font-family: var(--font-sans); }
+.ik-toasts-bottom-right { position: fixed; right: 16px; bottom: 16px; }
+.ik-toasts-bottom-center { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); }
+.ik-toasts-inline { position: relative; width: 100%; max-width: 380px; }
+.ik-toasts-list { position: relative; margin: 0; padding: 0; list-style: none; transition: height var(--dur-base) var(--ease-out); }
+.ik-toast { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; border-radius: var(--radius-lg); background: var(--inverse); color: var(--on-inverse); box-shadow: var(--shadow-float); transform-origin: 50% 0; transition: transform var(--dur-base) var(--ease-spring), height var(--dur-base) var(--ease-out), opacity var(--dur-base); }
+.ik-toast.is-hidden { opacity: 0; pointer-events: none; transform: translateY(-36px) scale(0.85); }
+.ik-toast-inner { display: flex; align-items: center; gap: var(--space-3); padding: 12px 10px 12px 14px; animation: ik-rise var(--dur-base) var(--ease-out); transition: opacity var(--dur-fast); }
+.ik-toast.is-behind .ik-toast-inner { opacity: 0; }
+.ik-toast-icon { width: 20px; height: 20px; flex: none; }
+.ik-toast-thumb { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex: none; }
+.ik-toast-text { flex: 1; min-width: 0; }
+.ik-toast-title { margin: 0; font: 600 14px/20px var(--font-sans); }
+.ik-toast-body { margin: 0; font: 400 13px/18px var(--font-sans); color: var(--on-inverse-muted); }
+.ik-toast-action { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: var(--radius-pill); background: var(--on-inverse); color: var(--inverse); font: 600 13px/18px var(--font-sans); cursor: pointer; }
+.ik-toast-close { flex: none; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--on-inverse-muted); cursor: pointer; }
+.ik-toast-close:hover { color: var(--on-inverse); }
+.ik-toast-close svg { width: 16px; height: 16px; }
+@keyframes ik-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* ---------- reduced motion: every state still changes, nothing travels ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [class^="ik-"], [class*=" ik-"], [class^="ik-"]::before, [class*=" ik-"]::before, [class^="ik-"]::after, [class*=" ik-"]::after { animation: none !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
+  .ik-ship-shine { display: none; }
+}
+
+/* ---------- Barre Cacao placement ---------- */
+/* Buy row: stepper beside the button, wrapping under it on narrow screens. */
+.bc-buy--kit .bc-buy__form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+  justify-content: inherit;
+}
+.bc-buy--kit .ik-qty-hint:empty {
+  display: none;
+}
+/* On the dark homepage ring the action is cream with chocolate text. */
+.bc-ring .ik-atc {
+  --accent: var(--bc-color-paper);
+  --on-accent: var(--bc-color-ink);
+}
+.bc-ring .ik-qty-hint {
+  color: var(--bc-color-footer-ink-muted);
+}
+/* Cart drawer: the meter sits under the heading. */
+.bc-cart-meter {
+  padding: 0 2.4rem 1.6rem;
+}
+.cart-count-bubble .ik-roll {
+  vertical-align: baseline;
+}
+/* Toasts clear the sticky buy bar when it is showing. */
+body:has(.bc-sticky:not([hidden])) .ik-toasts-bottom-center {
+  bottom: calc(16px + 7.6rem);
+}

@@ -1,0 +1,95 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+/*
+ * Barre Cacao flavour page. Edit in the theme editor.
+ */
+{
+  "sections": {
+    "main": {
+      "type": "bc-flavour",
+      "blocks": {
+        "note_1": {
+          "type": "note",
+          "settings": {
+            "title": "Zesty",
+            "text": "Orange up front, the way a good marmalade is."
+          }
+        },
+        "note_2": {
+          "type": "note",
+          "settings": {
+            "title": "Bittersweet",
+            "text": "Proper 70% dark underneath. Not a candy bar."
+          }
+        },
+        "note_3": {
+          "type": "note",
+          "settings": {
+            "title": "Snappy",
+            "text": "Clean break. Slow melt."
+          }
+        },
+        "bar_hazelnut": {
+          "type": "bar",
+          "settings": {
+            "name": "Hazelnut",
+            "color": "#3ea0dc",
+            "image_asset": "bc-pack-front-360.webp",
+            "product": "70-dark-chocolate-with-hazelnuts",
+            "label": "On sale now"
+          }
+        },
+        "bar_saffron": {
+          "type": "bar",
+          "settings": {
+            "name": "Saffron",
+            "color": "#f5be3c",
+            "image_asset": "bc-pack-saffron-360.webp",
+            "url": "shopify://pages/saffron",
+            "label": "Coming soon"
+          }
+        },
+        "bar_blueberry": {
+          "type": "bar",
+          "settings": {
+            "name": "Blueberry",
+            "color": "#8f7fe0",
+            "image_asset": "bc-pack-blueberry-360.webp",
+            "url": "shopify://pages/blueberry",
+            "label": "Coming soon"
+          }
+        }
+      },
+      "block_order": [
+        "note_1",
+        "note_2",
+        "note_3",
+        "bar_hazelnut",
+        "bar_saffron",
+        "bar_blueberry"
+      ],
+      "settings": {
+        "name": "Orange",
+        "headline": "Dark chocolate. Loud orange.",
+        "text": "",
+        "bg_color": "#f47b2a",
+        "ink_color": "#3d2117",
+        "image_asset": "bc-pack-orange-720.webp",
+        "marquee": "Orange you glad · ",
+        "notify_tag": "flavour-orange",
+        "bit_asset": "bc-bit-orange.svg",
+        "eyebrow": ""
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
+}

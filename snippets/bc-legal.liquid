@@ -1,0 +1,121 @@
+{%- doc -%}
+  Mandatory declarations for e-commerce (Legal Metrology (Packaged
+  Commodities) Rules, Rule 6(10)) and FSSAI labelling, shown on the
+  product page. Values come from product metafields, the variant and theme
+  settings. Missing values show a [PLACEHOLDER] marker.
+
+  @param {product} product - the bar
+{%- enddoc -%}
+{%- liquid
+  assign mf = product.metafields.custom
+  assign v = product.selected_or_first_available_variant
+
+  assign net_qty = mf.net_quantity.value
+  if net_qty == blank and v.weight > 0
+    assign net_qty = v.weight | weight_with_unit: v.weight_unit
+  endif
+
+  assign storage = mf.storage.value | default: settings.bc_storage_default
+  assign care = settings.bc_customer_care
+-%}
+<dl class="bc-legal">
+  <div class="bc-legal__row">
+    <dt>Product</dt>
+    <dd>{{ product.title | escape }}</dd>
+  </div>
+  {%- if net_qty != blank or settings.bc_show_placeholders -%}
+  <div class="bc-legal__row">
+    <dt>Net quantity</dt>
+    <dd>
+      {%- if net_qty != blank -%}
+        {{ net_qty | escape }}
+      {%- else -%}
+        {%- render 'bc-todo', text: 'net quantity (metafield custom.net_quantity)' -%}
+      {%- endif -%}
+    </dd>
+  </div>
+  {%- endif -%}
+  <div class="bc-legal__row">
+    <dt>{{ settings.bc_mrp_label | default: 'MRP' }}</dt>
+    <dd>
+      {%- if v.compare_at_price > v.price -%}
+        {{ v.compare_at_price | money }}
+      {%- else -%}
+        {{ v.price | money }}
+      {%- endif %}
+      ({{ settings.bc_tax_note | default: 'incl. of all taxes' }})
+    </dd>
+  </div>
+  {%- if mf.best_before.value != blank or settings.bc_show_placeholders -%}
+  <div class="bc-legal__row">
+    <dt>Best before</dt>
+    <dd>
+      {%- if mf.best_before.value != blank -%}
+        {{ mf.best_before.value | escape }}
+      {%- else -%}
+        {%- render 'bc-todo', text: 'best before (metafield custom.best_before)' -%}
+      {%- endif -%}
+    </dd>
+  </div>
+  {%- endif -%}
+  {%- if storage != blank or settings.bc_show_placeholders -%}
+  <div class="bc-legal__row">
+    <dt>Storage</dt>
+    <dd>
+      {%- if storage != blank -%}
+        {{ storage | escape }}
+      {%- else -%}
+        {%- render 'bc-todo', text: 'storage (metafield custom.storage)' -%}
+      {%- endif -%}
+    </dd>
+  </div>
+  {%- endif -%}
+  {%- if mf.country_of_origin.value != blank or settings.bc_show_placeholders -%}
+  <div class="bc-legal__row">
+    <dt>Country of origin</dt>
+    <dd>
+      {%- if mf.country_of_origin.value != blank -%}
+        {{ mf.country_of_origin.value | escape }}
+      {%- else -%}
+        {%- render 'bc-todo', text: 'country of origin (metafield custom.country_of_origin)' -%}
+      {%- endif -%}
+    </dd>
+  </div>
+  {%- endif -%}
+  {%- if mf.manufacturer.value != blank or settings.bc_show_placeholders -%}
+  <div class="bc-legal__row">
+    <dt>Manufactured by</dt>
+    <dd>
+      {%- if mf.manufacturer.value != blank -%}
+        {{ mf.manufacturer.value | escape | newline_to_br }}
+      {%- else -%}
+        {%- render 'bc-todo', text: 'name, address, FSSAI Lic. No. (metafield custom.manufacturer)' -%}
+      {%- endif -%}
+    </dd>
+  </div>
+  {%- endif -%}
+  {%- if mf.marketer.value != blank or settings.bc_show_placeholders -%}
+  <div class="bc-legal__row">
+    <dt>Marketed by</dt>
+    <dd>
+      {%- if mf.marketer.value != blank -%}
+        {{ mf.marketer.value | escape | newline_to_br }}
+      {%- else -%}
+        {%- render 'bc-todo', text: 'Barre Cacao, address, FSSAI Lic. No. (metafield custom.marketer)' -%}
+      {%- endif -%}
+    </dd>
+  </div>
+  {%- endif -%}
+  {%- if care != blank or settings.bc_show_placeholders -%}
+  <div class="bc-legal__row">
+    <dt>Customer care</dt>
+    <dd>
+      {%- if care != blank -%}
+        {{ care | escape | newline_to_br }}
+      {%- else -%}
+        {%- render 'bc-todo', text: 'email / phone (Theme settings → Barre Cacao)' -%}
+      {%- endif -%}
+    </dd>
+  </div>
+  {%- endif -%}
+</dl>

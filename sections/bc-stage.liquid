@@ -1,0 +1,491 @@
+{%- comment -%}
+  BC · Stage: the hero. No stock video. The pack is the star: it floats,
+  tilts towards the pointer and leans as the page scrolls.
+  Price, weight and stock all come from the product.
+{%- endcomment -%}
+{%- liquid
+  assign bc_product = section.settings.product
+  if bc_product == blank and request.page_type == 'product'
+    assign bc_product = product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+
+  assign headline = section.settings.headline
+  if settings.allow_sugar_free_claim and section.settings.headline_sugar_free != blank
+    assign headline = section.settings.headline_sugar_free
+  endif
+
+  assign form_id = 'BcBuy-' | append: section.id
+  assign net_qty = ''
+  if bc_product != blank
+    capture net_qty
+      render 'bc-net-qty', product: bc_product
+    endcapture
+  endif
+  assign pack_alt = 'Barre Cacao 70% dark chocolate with hazelnuts, front of pack'
+  if section.settings.pack.alt != blank
+    assign pack_alt = section.settings.pack.alt
+  endif
+-%}
+{%- if section.settings.pack == blank and section.settings.pack_asset != blank -%}
+  {{ section.settings.pack_asset | asset_url | preload_tag: as: 'image', fetchpriority: 'high' }}
+{%- endif -%}
+
+<section
+  id="{{ section.settings.anchor | default: 'top' | handleize }}"
+  class="bc-stage bc-surface"
+  aria-labelledby="BcStageTitle-{{ section.id }}"
+  data-bc-stage
+  data-bc-sticky-start
+>
+  <div class="bc-container bc-stage__grid">
+    <div class="bc-stage__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h1 id="BcStageTitle-{{ section.id }}" class="bc-display bc-display--xl bc-stage__headline">
+        {{- headline | escape | newline_to_br -}}
+      </h1>
+      {%- if section.settings.subhead != blank -%}
+        <p class="bc-stage__sub">{{ section.settings.subhead | escape }}</p>
+      {%- endif -%}
+    </div>
+
+    <div class="bc-stage__pack" data-bc-tilt>
+      <span class="bc-stage__blob" aria-hidden="true"></span>
+      <div class="bc-stage__float">
+        <div class="bc-stage__card{% if section.settings.pack == blank %} bc-stage__card--crop{% endif %}" data-bc-tilt-card>
+          {%- if section.settings.pack != blank -%}
+            {{-
+              section.settings.pack
+              | image_url: width: 1200
+              | image_tag:
+                class: 'bc-stage__img',
+                loading: 'eager',
+                fetchpriority: 'high',
+                sizes: '(min-width: 990px) 420px, 60vw',
+                widths: '360, 540, 720, 900, 1200',
+                alt: pack_alt
+            -}}
+          {%- elsif section.settings.pack_asset != blank -%}
+            {%- assign pack_large = section.settings.pack_asset | replace: '-800.', '-1600.' -%}
+            <img
+              class="bc-stage__img"
+              src="{{ section.settings.pack_asset | asset_url }}"
+              {% if pack_large != section.settings.pack_asset %}
+                srcset="{{ section.settings.pack_asset | asset_url }} 800w, {{ pack_large | asset_url }} 1600w"
+                sizes="(min-width: 990px) 720px, 100vw"
+              {% endif %}
+              alt="{{ pack_alt | escape }}"
+              width="800"
+              height="1067"
+              loading="eager"
+              fetchpriority="high"
+              decoding="async"
+            >
+          {%- else -%}
+            <span class="bc-stage__empty">PACKAGING – front of bar</span>
+          {%- endif -%}
+          <span class="bc-stage__shine" aria-hidden="true"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bc-stage__buy">
+      {%- if section.settings.show_price -%}
+        <div class="bc-stage__price">
+          {%- render 'bc-price', product: bc_product, class: 'bc-price--lg', show_sold_out: true -%}
+          {%- if net_qty != blank -%}
+            <span class="bc-chip">{{ net_qty }}</span>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+      <div class="bc-stage__ctas">
+        {%- render 'bc-buy-form',
+          product: bc_product,
+          form_id: form_id,
+          label: section.settings.buy_label,
+          size: 'lg'
+        -%}
+        {%- if section.settings.secondary_label != blank -%}
+          <a href="{{ section.settings.secondary_href | escape }}" class="bc-btn bc-btn--ghost bc-btn--lg" data-bc-anchor>
+            {{- section.settings.secondary_label | escape -}}
+          </a>
+        {%- endif -%}
+      </div>
+      {%- if section.settings.note != blank -%}
+        <p class="bc-stage__note">{{ section.settings.note | escape }}</p>
+      {%- endif -%}
+    </div>
+  </div>
+</section>
+
+{% stylesheet %}
+  .bc-stage {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--bc-space-7) var(--bc-space-8);
+  }
+  .bc-stage__grid {
+    display: grid;
+    gap: var(--bc-space-6);
+    grid-template-areas: 'head' 'pack' 'buy';
+    align-items: center;
+  }
+  .bc-stage__head {
+    grid-area: head;
+    display: grid;
+    gap: var(--bc-space-4);
+  }
+  .bc-stage .bc-stage__headline {
+    font-size: clamp(4.4rem, 12.5vw, 6.4rem);
+  }
+  .bc-stage__sub {
+    margin: 0;
+    max-width: 44rem;
+    font-size: var(--bc-text-body-l);
+    color: var(--bc-fg-muted);
+  }
+  .bc-stage__buy {
+    grid-area: buy;
+    display: grid;
+    gap: var(--bc-space-5);
+  }
+  .bc-stage__price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--bc-space-4);
+  }
+  .bc-stage__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--bc-space-3);
+  }
+  .bc-stage__note {
+    margin: 0;
+    font-size: var(--bc-text-small);
+    color: var(--bc-fg-muted);
+  }
+
+  /* The pack */
+  .bc-stage__pack {
+    grid-area: pack;
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding-block: var(--bc-space-5);
+    perspective: 120rem;
+  }
+  .bc-stage__blob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: min(88%, 52rem);
+    aspect-ratio: 1;
+    border-radius: 47% 53% 44% 56% / 52% 45% 55% 48%;
+    background: var(--bc-color-panel-2);
+    transform: translate(-50%, -50%) rotate(var(--bc-stage-spin, 0deg));
+  }
+  .bc-stage__float {
+    position: relative;
+    width: min(46vw, 21rem);
+    transform: rotate(calc(-5deg + var(--bc-stage-lean, 0deg)));
+    animation: bc-stage-float 6s ease-in-out infinite;
+  }
+  .bc-stage__card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 2.2% / 1.1%;
+    background: var(--bc-color-panel-1);
+    box-shadow: 0 2.4rem 4rem -1.6rem rgba(61, 33, 23, 0.55), 0 0.4rem 0.8rem rgba(61, 33, 23, 0.18);
+    transform: rotateX(var(--bc-tilt-x, 0deg)) rotateY(var(--bc-tilt-y, 0deg));
+    transform-style: preserve-3d;
+    transition: transform 500ms var(--bc-ease);
+    will-change: transform;
+  }
+  .bc-stage__card.is-tilting {
+    transition-duration: 80ms;
+  }
+  /* Built-in photo is the pack on a cream card: crop to the pack itself. */
+  .bc-stage__card--crop {
+    aspect-ratio: 464 / 902;
+  }
+  .bc-stage__card--crop .bc-stage__img {
+    position: absolute;
+    top: -9.09%;
+    left: -36.21%;
+    width: 172.41%;
+    max-width: none;
+    height: auto;
+  }
+  .bc-stage__img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .bc-stage__shine {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      115deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.28) 48%,
+      transparent 62%
+    );
+    background-size: 250% 100%;
+    background-position: var(--bc-shine, 120%) 0;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+  .bc-stage__empty {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 464 / 902;
+    padding: var(--bc-space-4);
+    font-size: var(--bc-text-label);
+    text-align: center;
+  }
+  @keyframes bc-stage-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -1rem;
+    }
+  }
+
+  /* Phones: pack and buy button share one row so both sit above the fold. */
+  @media screen and (max-width: 749px) {
+    .bc-stage {
+      padding-block: var(--bc-space-6) var(--bc-space-7);
+    }
+    .bc-stage__grid {
+      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+      grid-template-areas: 'head head' 'pack buy';
+      column-gap: var(--bc-space-4);
+      row-gap: var(--bc-space-5);
+    }
+    .bc-stage__pack {
+      padding-block: var(--bc-space-3);
+    }
+    .bc-stage__float {
+      width: min(34vw, 15rem);
+    }
+    .bc-stage__blob {
+      width: 118%;
+    }
+    .bc-stage__buy {
+      gap: var(--bc-space-4);
+    }
+    .bc-stage__ctas {
+      display: grid;
+    }
+    .bc-stage__ctas .bc-btn {
+      width: 100%;
+      min-height: 5.2rem;
+      padding-inline: 1.2rem;
+      font-size: var(--bc-text-body);
+    }
+  }
+  @media screen and (min-width: 750px) {
+    .bc-stage__float {
+      width: min(34vw, 30rem);
+    }
+  }
+  @media screen and (min-width: 990px) {
+    .bc-stage {
+      display: grid;
+      align-items: center;
+      min-height: calc(100svh - var(--bc-header-h) - var(--bc-announce-offset));
+      padding-block: var(--bc-space-8);
+    }
+    .bc-stage__grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      grid-template-areas: 'head pack' 'buy pack';
+      grid-template-rows: auto auto;
+      column-gap: var(--bc-space-8);
+      row-gap: var(--bc-space-7);
+      align-content: center;
+    }
+    .bc-stage__head {
+      align-self: end;
+    }
+    .bc-stage__buy {
+      align-self: start;
+    }
+    .bc-stage .bc-stage__headline {
+      font-size: clamp(6rem, 6.6vw, 10.4rem);
+    }
+    .bc-stage__float {
+      width: min(26vw, 36rem, 34svh);
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  (() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const init = (root = document) => {
+      root.querySelectorAll('[data-bc-stage]').forEach((stage) => {
+        if (stage.dataset.bcStageBound) return;
+        stage.dataset.bcStageBound = 'true';
+        const zone = stage.querySelector('[data-bc-tilt]');
+        const card = stage.querySelector('[data-bc-tilt-card]');
+        if (!zone || !card) return;
+
+        let frame = 0;
+        const set = (x, y) => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(() => {
+            card.style.setProperty('--bc-tilt-y', `${(x * 16).toFixed(2)}deg`);
+            card.style.setProperty('--bc-tilt-x', `${(-y * 12).toFixed(2)}deg`);
+            card.style.setProperty('--bc-shine', `${(120 - (x + 0.5) * 140).toFixed(1)}%`);
+          });
+        };
+        const onMove = (event) => {
+          if (reduce.matches) return;
+          const rect = zone.getBoundingClientRect();
+          const x = Math.max(-0.5, Math.min(0.5, (event.clientX - rect.left) / rect.width - 0.5));
+          const y = Math.max(-0.5, Math.min(0.5, (event.clientY - rect.top) / rect.height - 0.5));
+          card.classList.add('is-tilting');
+          set(x, y);
+        };
+        const onLeave = () => {
+          card.classList.remove('is-tilting');
+          set(0, 0);
+        };
+        stage.addEventListener('pointermove', onMove, { passive: true });
+        stage.addEventListener('pointerleave', onLeave);
+        stage.addEventListener('pointerup', (event) => event.pointerType !== 'mouse' && onLeave());
+        stage.addEventListener('pointercancel', onLeave);
+
+        /* Lean with the scroll: the pack straightens as you move on. */
+        let ticking = false;
+        const onScroll = () => {
+          if (ticking || reduce.matches) return;
+          ticking = true;
+          requestAnimationFrame(() => {
+            ticking = false;
+            const rect = stage.getBoundingClientRect();
+            if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+            const progress = Math.max(0, Math.min(1, -rect.top / Math.max(1, rect.height)));
+            stage.style.setProperty('--bc-stage-lean', `${(progress * 14).toFixed(2)}deg`);
+            stage.style.setProperty('--bc-stage-spin', `${(progress * -50).toFixed(1)}deg`);
+          });
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => init());
+    else init();
+    document.addEventListener('shopify:section:load', (event) => init(event.target));
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "BC · Stage (hero)",
+  "class": "bc-stage-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "70% dark chocolate with hazelnuts"
+    },
+    {
+      "type": "textarea",
+      "id": "headline",
+      "label": "Headline",
+      "default": "Dark chocolate. No added sugar. No drama.",
+      "info": "Shown while \"Allow zero sugar / sugar-free wording\" is OFF. Keep it free of sugar-free claims."
+    },
+    {
+      "type": "textarea",
+      "id": "headline_sugar_free",
+      "label": "Headline (sugar-free version)",
+      "default": "Dark chocolate. Minus the sugar. Minus the drama.",
+      "info": "Only shown when Theme settings → Barre Cacao → \"Allow zero sugar / sugar-free wording\" is ON."
+    },
+    {
+      "type": "text",
+      "id": "subhead",
+      "label": "Subhead",
+      "default": "Sweetened with allulose. Tastes like chocolate, because it is."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "Show price + net weight",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Buy button label",
+      "default": "Buy the bar"
+    },
+    {
+      "type": "text",
+      "id": "secondary_label",
+      "label": "Secondary link label",
+      "default": "Break it first"
+    },
+    {
+      "type": "text",
+      "id": "secondary_href",
+      "label": "Secondary link target",
+      "default": "#the-bar"
+    },
+    {
+      "type": "text",
+      "id": "note",
+      "label": "Small note under the buttons",
+      "info": "Optional, e.g. a shipping line."
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Leave empty to use Theme settings → Barre Cacao."
+    },
+    {
+      "type": "header",
+      "content": "Pack"
+    },
+    {
+      "type": "image_picker",
+      "id": "pack",
+      "label": "Pack: front of bar",
+      "info": "Upload the pack cropped tight to its edges (no background). Leave empty to use the built-in photo."
+    },
+    {
+      "type": "text",
+      "id": "pack_asset",
+      "label": "Built-in pack photo (theme file)",
+      "default": "bc-front-cream-800.webp",
+      "info": "Used when no image is picked above. The theme crops this file to the pack."
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "top"
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Stage (hero)"
+    }
+  ]
+}
+{% endschema %}

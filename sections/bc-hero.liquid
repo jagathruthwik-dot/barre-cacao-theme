@@ -1,0 +1,307 @@
+{%- liquid
+  assign bc_product = section.settings.product
+  if bc_product == blank and request.page_type == 'product'
+    assign bc_product = product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+
+  assign headline = section.settings.headline
+  if settings.allow_sugar_free_claim and section.settings.headline_sugar_free != blank
+    assign headline = section.settings.headline_sugar_free
+  endif
+
+  assign video_id = 'BcHeroVideo-' | append: section.id
+  assign form_id = 'BcBuy-' | append: section.id
+  assign overlay = section.settings.overlay_opacity | divided_by: 100.0
+  assign net_qty = ''
+  if bc_product != blank
+    capture net_qty
+      render 'bc-net-qty', product: bc_product
+    endcapture
+  endif
+-%}
+{%- if section.settings.video == blank
+  and section.settings.video_url_1080 == blank
+  and section.settings.video_url_720 == blank
+  and section.settings.video_url_webm == blank
+  and section.settings.poster == blank
+  and section.settings.fallback_asset != blank
+-%}
+  {%- assign hero_poster_asset = section.settings.fallback_asset | append: '-poster.webp' -%}
+  {{ hero_poster_asset | asset_url | preload_tag: as: 'image', fetchpriority: 'high' }}
+{%- endif -%}
+
+<section
+  id="{{ section.settings.anchor | default: 'top' | handleize }}"
+  class="bc-hero bc-hero--{{ section.settings.height }} bc-hero--{{ section.settings.position }}"
+  style="--bc-overlay-opacity: {{ overlay }};"
+  aria-labelledby="BcHeroTitle-{{ section.id }}"
+  data-bc-sticky-start
+>
+  <div class="bc-hero__media">
+    {%- render 'bc-video',
+      id: video_id,
+      video: section.settings.video,
+      url_1080: section.settings.video_url_1080,
+      url_720: section.settings.video_url_720,
+      url_webm: section.settings.video_url_webm,
+      poster: section.settings.poster,
+      fallback: section.settings.fallback_asset,
+      lazy: false,
+      class: 'bc-hero__video'
+    -%}
+    <div class="bc-hero__overlay"></div>
+  </div>
+
+  <div class="bc-hero__content">
+    <h1 id="BcHeroTitle-{{ section.id }}" class="bc-display bc-display--xl bc-hero__headline">
+      {{- headline | escape -}}
+    </h1>
+    {%- if section.settings.subhead != blank -%}
+      <p class="bc-hero__sub">{{ section.settings.subhead | escape }}</p>
+    {%- endif -%}
+
+    {%- if section.settings.show_price -%}
+      <div class="bc-hero__price">
+        {%- render 'bc-price', product: bc_product, show_sold_out: true -%}
+        {%- if net_qty != blank -%}
+          <span class="bc-hero__qty">{{ net_qty }}</span>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    <div class="bc-hero__ctas">
+      {%- render 'bc-buy-form',
+        product: bc_product,
+        form_id: form_id,
+        label: section.settings.buy_label,
+        size: 'lg'
+      -%}
+      {%- if section.settings.secondary_label != blank -%}
+        <a href="{{ section.settings.secondary_href | escape }}" class="bc-btn bc-btn--ghost bc-btn--lg" data-bc-anchor>
+          {{- section.settings.secondary_label | escape -}}
+        </a>
+      {%- endif -%}
+    </div>
+  </div>
+
+  {%- if section.settings.show_mascot -%}
+    <div class="bc-hero__mascot bc-doodle">
+      {%- render 'bc-slot',
+        image: section.settings.mascot,
+        label: 'MASCOT – deadpan character, square',
+        asset: section.settings.mascot_asset,
+        ratio: '1 / 1',
+        kind: 'mascot',
+        sizes: '(min-width: 990px) 260px, 112px',
+        widths: '120, 240, 360, 520',
+        loading: 'eager',
+        decorative: true,
+        class: 'bc-slot--on-dark'
+      -%}
+    </div>
+  {%- endif -%}
+
+  {%- if section.settings.show_video_toggle -%}
+    <button
+      type="button"
+      class="bc-video-toggle"
+      data-bc-video-toggle
+      aria-controls="{{ video_id }}"
+      aria-pressed="false"
+    >
+      <span class="visually-hidden" data-bc-toggle-label>Pause background video</span>
+      <span class="svg-wrapper bc-video-toggle__pause" aria-hidden="true">{{- 'icon-pause.svg' | inline_asset_content -}}</span>
+      <span class="svg-wrapper bc-video-toggle__play" aria-hidden="true">{{- 'icon-play.svg' | inline_asset_content -}}</span>
+    </button>
+  {%- endif -%}
+</section>
+
+{% schema %}
+{
+  "name": "BC · Hero",
+  "class": "bc-hero-section",
+  "settings": [
+    {
+      "type": "textarea",
+      "id": "headline",
+      "label": "Headline",
+      "default": "Dark chocolate. No added sugar. No drama.",
+      "info": "Shown while \"Allow zero sugar / sugar-free wording\" is OFF. Keep it free of sugar-free claims."
+    },
+    {
+      "type": "textarea",
+      "id": "headline_sugar_free",
+      "label": "Headline (sugar-free version)",
+      "default": "Dark chocolate. Minus the sugar. Minus the drama.",
+      "info": "Only shown when Theme settings → Barre Cacao → \"Allow zero sugar / sugar-free wording\" is ON."
+    },
+    {
+      "type": "text",
+      "id": "subhead",
+      "label": "Subhead",
+      "default": "70% cacao, roasted hazelnuts, sweetened with allulose."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_price",
+      "label": "Show price + net weight",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Buy button label",
+      "default": "Buy now"
+    },
+    {
+      "type": "text",
+      "id": "secondary_label",
+      "label": "Secondary link label",
+      "default": "Why allulose?"
+    },
+    {
+      "type": "text",
+      "id": "secondary_href",
+      "label": "Secondary link target",
+      "default": "#why-allulose"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Leave empty to use Theme settings → Barre Cacao."
+    },
+    {
+      "type": "header",
+      "content": "Video (hero-chop)"
+    },
+    {
+      "type": "video",
+      "id": "video",
+      "label": "Video from Files",
+      "info": "Pick hero-chop-1080.mp4 from Content → Files. Shopify serves its own 720p/1080p copies."
+    },
+    {
+      "type": "url",
+      "id": "video_url_1080",
+      "label": "Or: 1080p MP4 URL",
+      "info": "Paste the Files URL of hero-chop-1080.mp4. Direct URLs win over the picker."
+    },
+    {
+      "type": "url",
+      "id": "video_url_720",
+      "label": "Or: 720p MP4 URL (phones)"
+    },
+    {
+      "type": "url",
+      "id": "video_url_webm",
+      "label": "Or: WebM URL"
+    },
+    {
+      "type": "image_picker",
+      "id": "poster",
+      "label": "Poster image (optional)"
+    },
+    {
+      "type": "text",
+      "id": "fallback_asset",
+      "label": "Theme-asset fallback name",
+      "default": "bc-hero-chop",
+      "info": "Used when the fields above are empty. Loads bc-hero-chop-1080.mp4 etc. from the theme's assets folder."
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Dim overlay",
+      "min": 0,
+      "max": 90,
+      "step": 5,
+      "unit": "%",
+      "default": 45
+    },
+    {
+      "type": "checkbox",
+      "id": "show_video_toggle",
+      "label": "Show pause/play button",
+      "default": true,
+      "info": "Recommended for accessibility (WCAG 2.2.2)."
+    },
+    {
+      "type": "header",
+      "content": "Layout"
+    },
+    {
+      "type": "select",
+      "id": "height",
+      "label": "Height",
+      "options": [
+        {
+          "value": "full",
+          "label": "Full screen"
+        },
+        {
+          "value": "tall",
+          "label": "Tall"
+        },
+        {
+          "value": "medium",
+          "label": "Medium"
+        }
+      ],
+      "default": "full"
+    },
+    {
+      "type": "select",
+      "id": "position",
+      "label": "Text position",
+      "options": [
+        {
+          "value": "bottom-left",
+          "label": "Bottom left"
+        },
+        {
+          "value": "center",
+          "label": "Centre"
+        }
+      ],
+      "default": "bottom-left"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_mascot",
+      "label": "Show corner mascot",
+      "default": true
+    },
+    {
+      "type": "image_picker",
+      "id": "mascot",
+      "label": "Mascot (hero corner)",
+      "info": "Square, transparent PNG/WebP works best."
+    },
+    {
+      "type": "text",
+      "id": "mascot_asset",
+      "label": "Built-in mascot (theme file)",
+      "default": "bc-bull-icon.webp",
+      "info": "Shown when no image is picked above. Clear it to show the empty placeholder."
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "top"
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Hero"
+    }
+  ]
+}
+{% endschema %}

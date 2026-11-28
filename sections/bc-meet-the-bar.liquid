@@ -1,0 +1,181 @@
+{%- liquid
+  assign bc_product = section.settings.product
+  if bc_product == blank and request.page_type == 'product'
+    assign bc_product = product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+
+  assign title = section.settings.title
+  if title == blank
+    assign title = bc_product.title | default: 'Barre Cacao'
+  endif
+  assign form_id = 'BcBuy-' | append: section.id
+  assign net_qty = ''
+  if bc_product != blank
+    capture net_qty
+      render 'bc-net-qty', product: bc_product
+    endcapture
+  endif
+  assign front_label = 'PACKAGING – front of bar (approx 3:4)'
+  if net_qty != blank
+    assign front_label = 'PACKAGING – front of ' | append: net_qty | append: ' bar (approx 3:4)'
+  endif
+-%}
+<section
+  id="{{ section.settings.anchor | default: 'the-bar' | handleize }}"
+  class="bc-section bc-surface bc-surface--{{ section.settings.background }} bc-bar bc-bar--media-{{ section.settings.media_position }}"
+  aria-labelledby="BcBarTitle-{{ section.id }}"
+>
+  <div class="bc-container bc-bar__grid">
+    <div class="bc-bar__media" data-bc-reveal>
+      {%- render 'bc-slot',
+        image: section.settings.packaging,
+        label: front_label,
+        alt: 'Barre Cacao 70% dark chocolate with hazelnuts, front of pack',
+        asset: section.settings.packaging_asset,
+        asset_alt: 'Barre Cacao 70% dark chocolate with hazelnuts on a blue background with cacao pod doodles',
+        ratio: '1 / 1',
+        kind: 'packaging',
+        sizes: '(min-width: 990px) 50vw, 100vw'
+      -%}
+    </div>
+
+    <div class="bc-bar__copy" data-bc-reveal>
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h2 id="BcBarTitle-{{ section.id }}" class="bc-display bc-display--l bc-bar__title">{{ title | escape }}</h2>
+      {%- if net_qty != blank -%}
+        <p class="bc-chip">{{ net_qty }}</p>
+      {%- else -%}
+        <p>{% render 'bc-todo', text: 'net weight (metafield custom.net_quantity or variant weight)' %}</p>
+      {%- endif -%}
+      {%- if section.settings.description != blank -%}
+        <div class="bc-bar__desc bc-rte">{{ section.settings.description }}</div>
+      {%- endif -%}
+      {%- render 'bc-price', product: bc_product, class: 'bc-price--lg', show_sold_out: true -%}
+      {%- render 'bc-buy-form',
+        product: bc_product,
+        form_id: form_id,
+        label: section.settings.buy_label,
+        size: 'lg'
+      -%}
+    </div>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "BC · Meet the bar",
+  "class": "bc-bar-section",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "packaging",
+      "label": "Packaging: front of bar",
+      "info": "Approx 3:4. Transparent background works best."
+    },
+    {
+      "type": "text",
+      "id": "packaging_asset",
+      "label": "Built-in packaging photo (theme file)",
+      "default": "bc-mockup-sq-800.webp",
+      "info": "Shown when no image is picked above. Clear it to show the empty placeholder."
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "Meet the bar"
+    },
+    {
+      "type": "text",
+      "id": "title",
+      "label": "Title",
+      "info": "Leave empty to use the product title from Shopify."
+    },
+    {
+      "type": "richtext",
+      "id": "description",
+      "label": "Description (about 3 lines)",
+      "default": "<p>70% dark chocolate. Roasted hazelnuts. Sweetened with allulose.</p><p>Rich, toasty, with a proper snap.</p><p>An everyday bar, not a once-a-month splurge.</p>"
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Button label",
+      "default": "Add to cart"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Leave empty to use Theme settings → Barre Cacao."
+    },
+    {
+      "type": "select",
+      "id": "media_position",
+      "label": "Packaging position (desktop)",
+      "options": [
+        {
+          "value": "left",
+          "label": "Left"
+        },
+        {
+          "value": "right",
+          "label": "Right"
+        }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        {
+          "value": "paper",
+          "label": "Paper"
+        },
+        {
+          "value": "panel-1",
+          "label": "Panel 1"
+        },
+        {
+          "value": "panel-2",
+          "label": "Panel 2"
+        },
+        {
+          "value": "panel-3",
+          "label": "Panel 3"
+        },
+        {
+          "value": "panel-4",
+          "label": "Panel 4 (dark)"
+        },
+        {
+          "value": "ink",
+          "label": "Ink"
+        }
+      ],
+      "default": "panel-1"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "the-bar"
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Meet the bar"
+    }
+  ]
+}
+{% endschema %}

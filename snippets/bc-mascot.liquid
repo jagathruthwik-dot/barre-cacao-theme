@@ -1,0 +1,31 @@
+{%- doc -%}
+  The bull, loose on the site. He pops up from the bottom edge, hops along, blinks,
+  snorts, and jumps when tapped (assets/bc-mascot.js). Decorative only: hidden from
+  screen readers, and he stays put for visitors who turn off animations.
+
+  @param {string} [asset] - theme asset for the bull cutout (default "bc-bull-cutout.webp")
+{%- enddoc -%}
+{%- assign mascot_asset = asset | default: 'bc-bull-cutout.webp' -%}
+<div class="bc-mascot" data-bc-mascot aria-hidden="true">
+  <div class="bc-mascot__hop" data-bc-mascot-hop>
+    <span class="bc-mascot__say" data-bc-mascot-say></span>
+    <div class="bc-mascot__body" data-bc-mascot-body>
+      <img
+        class="bc-mascot__img"
+        src="{{ mascot_asset | asset_url }}"
+        alt=""
+        width="900"
+        height="876"
+        loading="lazy"
+        decoding="async"
+        draggable="false"
+      >
+      <span class="bc-mascot__lid bc-mascot__lid--l"></span>
+      <span class="bc-mascot__lid bc-mascot__lid--r"></span>
+      <span class="bc-mascot__puff bc-mascot__puff--l"></span>
+      <span class="bc-mascot__puff bc-mascot__puff--r"></span>
+    </div>
+  </div>
+</div>
+{{ 'bc-mascot.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'bc-mascot.js' | asset_url }}" defer="defer"></script>

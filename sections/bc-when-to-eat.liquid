@@ -1,0 +1,224 @@
+{%- assign track_id = 'BcModes-' | append: section.id -%}
+<section
+  id="{{ section.settings.anchor | default: 'when' | handleize }}"
+  class="bc-section bc-surface bc-surface--{{ section.settings.background }} bc-modes"
+  aria-labelledby="BcModesTitle-{{ section.id }}"
+>
+  <div class="bc-container bc-modes__head" data-bc-reveal>
+    <div>
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h2 id="BcModesTitle-{{ section.id }}" class="bc-display bc-display--l">{{ section.settings.heading | escape }}</h2>
+      {%- if section.settings.subhead != blank -%}
+        <p class="bc-lede">{{ section.settings.subhead | escape }}</p>
+      {%- endif -%}
+    </div>
+    <div class="bc-modes__nav">
+      <button type="button" class="bc-icon-btn" data-bc-scroll="-1" aria-controls="{{ track_id }}">
+        <span class="visually-hidden">Previous</span>
+        <span class="svg-wrapper bc-icon-btn__prev" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+      </button>
+      <button type="button" class="bc-icon-btn" data-bc-scroll="1" aria-controls="{{ track_id }}">
+        <span class="visually-hidden">Next</span>
+        <span class="svg-wrapper bc-icon-btn__next" aria-hidden="true">{{- 'icon-caret.svg' | inline_asset_content -}}</span>
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="{{ track_id }}"
+    class="bc-modes__track"
+    role="region"
+    aria-label="{{ section.settings.heading | escape }}"
+    tabindex="0"
+    data-bc-track
+  >
+    <ul class="bc-modes__list" role="list">
+      {%- for block in section.blocks -%}
+        <li class="bc-modes__card bc-surface bc-surface--{{ block.settings.background }}" {{ block.shopify_attributes }}>
+          <div class="bc-modes__art bc-doodle">
+            {%- render 'bc-slot',
+              image: block.settings.mascot,
+              label: 'MASCOT – deadpan character, square',
+              asset: block.settings.art_asset,
+              ratio: '1 / 1',
+              kind: 'mascot',
+              sizes: '(min-width: 990px) 340px, 72vw',
+              widths: '240, 360, 480, 680',
+              decorative: true
+            -%}
+          </div>
+          <p class="bc-display bc-display--m bc-modes__caption">{{ block.settings.caption | escape }}</p>
+        </li>
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+
+{% schema %}
+{
+  "name": "BC · When to eat it",
+  "class": "bc-modes-section",
+  "max_blocks": 10,
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "When to eat it"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Whenever, honestly."
+    },
+    {
+      "type": "text",
+      "id": "subhead",
+      "label": "Subhead",
+      "default": "It's an everyday bar. Here are some days."
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Section background",
+      "options": [
+        {
+          "value": "paper",
+          "label": "Paper"
+        },
+        {
+          "value": "panel-1",
+          "label": "Panel 1"
+        },
+        {
+          "value": "panel-2",
+          "label": "Panel 2"
+        },
+        {
+          "value": "panel-3",
+          "label": "Panel 3"
+        },
+        {
+          "value": "panel-4",
+          "label": "Panel 4 (dark)"
+        },
+        {
+          "value": "ink",
+          "label": "Ink"
+        }
+      ],
+      "default": "paper"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "when"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "moment",
+      "name": "Moment",
+      "settings": [
+        {
+          "type": "image_picker",
+          "id": "mascot",
+          "label": "Mascot",
+          "info": "Square, on a flat colour."
+        },
+        {
+          "type": "text",
+          "id": "art_asset",
+          "label": "Built-in art (theme file)",
+          "info": "Shown when no image is picked above. Clear it to show the empty placeholder."
+        },
+        {
+          "type": "text",
+          "id": "caption",
+          "label": "Caption",
+          "default": "The 4 pm slump"
+        },
+        {
+          "type": "select",
+          "id": "background",
+          "label": "Card colour",
+          "options": [
+            {
+              "value": "panel-1",
+              "label": "Panel 1"
+            },
+            {
+              "value": "panel-2",
+              "label": "Panel 2"
+            },
+            {
+              "value": "panel-3",
+              "label": "Panel 3"
+            },
+            {
+              "value": "panel-4",
+              "label": "Panel 4 (dark)"
+            },
+            {
+              "value": "surface",
+              "label": "Surface"
+            }
+          ],
+          "default": "panel-1"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · When to eat it",
+      "blocks": [
+        {
+          "type": "moment",
+          "settings": {
+            "caption": "The 4 pm slump",
+            "background": "panel-2",
+            "art_asset": "bc-art-4pm.svg"
+          }
+        },
+        {
+          "type": "moment",
+          "settings": {
+            "caption": "After dinner, every dinner",
+            "background": "panel-1",
+            "art_asset": "bc-art-dinner.svg"
+          }
+        },
+        {
+          "type": "moment",
+          "settings": {
+            "caption": "Exam week",
+            "background": "panel-3",
+            "art_asset": "bc-art-exam.svg"
+          }
+        },
+        {
+          "type": "moment",
+          "settings": {
+            "caption": "Movie night",
+            "background": "panel-4",
+            "art_asset": "bc-art-movie.svg"
+          }
+        },
+        {
+          "type": "moment",
+          "settings": {
+            "caption": "Pre-gym, post-gym, whatever.",
+            "background": "panel-1",
+            "art_asset": "bc-art-gym.svg"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}

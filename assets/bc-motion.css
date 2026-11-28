@@ -1,0 +1,432 @@
+/* BC · Motion (assets/bc-motion.js). One soft spring for the whole site. */
+
+/* ── 1. Page transitions ──────────────────────────────────────────
+   The next page opens in a circle from where you tapped; a tapped bar glides onto its page. */
+@view-transition {
+  navigation: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+::view-transition-old(root) {
+  animation: none;
+}
+::view-transition-new(root) {
+  animation: bc-vt-open 0.5s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes bc-vt-open {
+  from {
+    clip-path: circle(0% at var(--bc-vt-x, 50%) var(--bc-vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--bc-vt-x, 50%) var(--bc-vt-y, 50%));
+  }
+}
+/* Back and Forward: a quick cross-fade instead. */
+html.bc-vt-fade::view-transition-old(root) {
+  animation: bc-vt-out 0.26s ease both;
+}
+html.bc-vt-fade::view-transition-new(root) {
+  animation: bc-vt-in 0.32s ease both;
+}
+@keyframes bc-vt-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes bc-vt-in {
+  from {
+    opacity: 0;
+  }
+}
+::view-transition-group(bc-pack) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(bc-pack),
+::view-transition-new(bc-pack) {
+  animation-duration: 0.5s;
+}
+html.bc-vt-pack .bc-flavour__grid > .bc-ring--solo .bc-ring__img {
+  view-transition-name: bc-pack;
+}
+/* Arrived through a transition: it already shows the page, so skip the page's own fade-in. */
+html.bc-vt-arrived .bc-theme main,
+html.bc-vt-arrived .bc-flavour__grid > .bc-ring--solo {
+  animation: none;
+}
+
+/* ── 2. Add to cart: the pack in flight ─────────────────────────── */
+.bc-fly {
+  position: fixed;
+  z-index: 2147483000;
+  margin: 0;
+  object-fit: contain;
+  pointer-events: none;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 1.2rem 1.6rem rgba(42, 20, 13, 0.35));
+}
+
+/* ── 3. Headings rise word by word ──────────────────────────────── */
+.bc-words .bc-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Room for descenders and the round Fredoka tops, taken back with the margin. */
+  padding: 0.08em 0.06em 0.2em;
+  margin: -0.08em -0.06em -0.2em;
+}
+.bc-words .bc-word__in {
+  display: inline-block;
+  transform: translateY(115%) rotate(6deg);
+  transform-origin: 0 100%;
+  transition: transform 0.65s cubic-bezier(0.2, 0.85, 0.25, 1);
+  transition-delay: calc(var(--bc-words-delay, 0s) + var(--bc-wi, 0) * 0.045s);
+}
+.bc-words.is-in .bc-word__in {
+  transform: none;
+}
+/* The flavour name waits for its pack to float up first. */
+.bc-flavour__copy--head .bc-words {
+  --bc-words-delay: 0.12s;
+}
+
+/* ── 6. Header menu: the gliding pill ───────────────────────────── */
+.bc-nav__list {
+  position: relative;
+  isolation: isolate;
+}
+.bc-nav__pill {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 0;
+  width: calc(var(--bc-pill-w, 0px) + 2.8rem);
+  height: 3.8rem;
+  border-radius: 99rem;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  opacity: 0;
+  transform: translate(calc(var(--bc-pill-x, 0px) - 1.4rem), -50%);
+  transition: transform 0.5s cubic-bezier(0.34, 1.32, 0.5, 1), width 0.5s cubic-bezier(0.34, 1.32, 0.5, 1), opacity 0.25s ease;
+  pointer-events: none;
+}
+.bc-nav__pill.is-on {
+  opacity: 1;
+}
+.bc-nav__pill.is-instant {
+  transition: none;
+}
+/* The pill takes over from the underline. */
+.bc-nav__link,
+.bc-nav__link:hover {
+  background: none;
+}
+
+/* ── 7. FAQ answers ─────────────────────────────────────────────── */
+.bc-details.is-closing > .bc-details__summary .bc-details__icon::after {
+  transform: rotate(90deg);
+}
+.bc-details[open]:not(.is-closing) > .bc-details__body {
+  animation: bc-answer-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes bc-answer-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6rem);
+  }
+}
+
+/* ── 9. Phone menu: full-screen chocolate panel ─────────────────── */
+html.bc-menu-open {
+  overflow: hidden;
+}
+.bc-menu__bull {
+  display: none;
+}
+@media screen and (max-width: 989px) {
+  .bc-menu.is-ready .bc-menu__panel {
+    position: fixed;
+    z-index: 30;
+    top: var(--bc-menu-top, 7rem);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 3.2rem var(--bc-gutter) 0;
+    overflow: hidden;
+    background: var(--bc-color-footer);
+    color: var(--bc-color-footer-ink);
+    border: 0;
+    box-shadow: none;
+    clip-path: circle(0% at calc(100% - 3.2rem) 0%);
+    transition: clip-path 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .bc-menu.is-open .bc-menu__panel {
+    clip-path: circle(150% at calc(100% - 3.2rem) 0%);
+  }
+  .bc-menu.is-ready .bc-menu__link {
+    padding: 0.4rem 0;
+    font-size: clamp(4.4rem, 13vw, 6.4rem);
+    opacity: 0;
+    transform: translateY(1.8rem);
+    transition: transform 0.6s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.4s ease;
+    transition-delay: calc(0.14s + var(--i, 0) * 0.06s);
+  }
+  .bc-menu.is-open .bc-menu__link {
+    opacity: 1;
+    transform: none;
+  }
+  .bc-menu.is-ready .bc-menu__bull {
+    display: block;
+    align-self: flex-end;
+    width: min(56vw, 26rem);
+    height: auto;
+    margin-right: -1.6rem;
+    transform: translateY(46%) rotate(-10deg);
+    transition: transform 0.75s cubic-bezier(0.34, 1.4, 0.5, 1) 0.28s;
+    pointer-events: none;
+  }
+  .bc-menu.is-open .bc-menu__bull {
+    transform: translateY(16%) rotate(-4deg);
+  }
+  /* The icon swaps as soon as the panel starts to close. */
+  .bc-menu.is-ready[open]:not(.is-open) .bc-menu__close {
+    display: none;
+  }
+  .bc-menu.is-ready[open]:not(.is-open) .bc-menu__open {
+    display: block;
+  }
+}
+
+/* ── 10. Product photos: full screen and zoom ───────────────────── */
+.bc-zoomable {
+  cursor: zoom-in;
+}
+html.bc-lightbox-open {
+  overflow: hidden;
+}
+.bc-lightbox {
+  position: fixed;
+  z-index: 2147482000;
+  inset: 0;
+  color: var(--bc-color-paper);
+  background: rgba(28, 14, 9, calc(0.94 * var(--bc-lightbox-fade, 1)));
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+.bc-lightbox.is-open {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s ease;
+}
+.bc-lightbox__stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  cursor: zoom-in;
+}
+.bc-lightbox.is-zoomed .bc-lightbox__stage {
+  cursor: zoom-out;
+}
+.bc-lightbox__img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(92vw, 120rem);
+  max-height: 86svh;
+  object-fit: contain;
+  transform-origin: 50% 50%;
+  user-select: none;
+  -webkit-user-drag: none;
+  will-change: transform;
+}
+.bc-lightbox__close {
+  position: absolute;
+  z-index: 1;
+  top: max(1.6rem, env(safe-area-inset-top));
+  right: 1.6rem;
+  display: grid;
+  place-items: center;
+  width: 4.8rem;
+  height: 4.8rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bc-color-paper);
+  color: var(--bc-color-ink);
+  cursor: pointer;
+}
+.bc-lightbox__close:focus-visible {
+  outline: 0.3rem solid var(--bc-color-paper);
+  outline-offset: 0.3rem;
+}
+.bc-lightbox__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: max(2rem, env(safe-area-inset-bottom));
+  margin: 0;
+  font-size: 1.3rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  opacity: 0.7;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+}
+.bc-lightbox.is-zoomed .bc-lightbox__hint {
+  opacity: 0;
+}
+
+/* ── 11. "No added sugar" stamp, like the sticker on the pack ───── */
+.bc-stamp {
+  position: absolute;
+  z-index: 3;
+  /* Beside the pack, level with its top third, so it never covers the name on the wrapper. */
+  top: calc(50% - var(--bc-bar-h) * 0.36);
+  left: calc(50% + var(--bc-bar-w) * 0.5 + 0.4rem);
+  display: grid;
+  place-items: center;
+  width: clamp(8.8rem, 8.6vw, 11.6rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--bc-color-paper);
+  color: var(--bc-color-ink);
+  box-shadow: 0 0.8rem 2rem rgba(42, 20, 13, 0.22);
+  pointer-events: none;
+  rotate: 10deg;
+}
+.bc-stamp__ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* Sizes are in the stamp's own 200-unit drawing, so the words scale with it. */
+.bc-stamp__ring text {
+  font-family: var(--bc-font-body);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  fill: currentColor;
+}
+.bc-stamp__mark {
+  width: 44%;
+  height: auto;
+}
+
+/* ── 12. Footer: melted chocolate along the top, the name across the bottom ── */
+.bc-footer {
+  position: relative;
+  z-index: 1;
+}
+.bc-melt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 2px);
+  height: 8.8rem;
+  pointer-events: none;
+}
+.bc-melt__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: var(--bc-color-footer);
+}
+/* A drop gathers at the top, falls and sinks into the chocolate. Plain transform and opacity, so it's cheap. */
+.bc-melt__drop {
+  --fall: 4.2rem;
+  position: absolute;
+  top: 0.4rem;
+  left: var(--x, 50%);
+  width: 1.1rem;
+  height: 1.4rem;
+  margin-left: -0.55rem;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--bc-color-footer);
+  opacity: 0;
+  transform-origin: 50% 100%;
+  animation: bc-melt-drop var(--d, 11s) linear var(--delay, 0s) infinite;
+  animation-play-state: paused;
+}
+.bc-melt.is-live .bc-melt__drop {
+  animation-play-state: running;
+}
+@keyframes bc-melt-drop {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(0) scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(0.9, 1.05);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(var(--fall, 54px)) scale(0.8, 1.35);
+  }
+  27%,
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--fall, 54px) + 0.8rem)) scale(1.3, 0.5);
+  }
+}
+.bc-footer__mega {
+  margin: var(--bc-space-8) auto calc(-1 * var(--bc-space-6));
+  overflow: hidden;
+  line-height: 0;
+}
+.bc-footer__mega img {
+  display: block;
+  width: 100%;
+  height: auto;
+  opacity: 0.12;
+  transform: translateY(14%);
+}
+@media screen and (max-width: 749px) {
+  .bc-melt {
+    height: 6.4rem;
+  }
+  .bc-melt__drop {
+    --fall: 2.9rem;
+  }
+  .bc-melt__wide {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-melt__drop {
+    display: none;
+  }
+}
+
+/* ── Printed look: a faint grain in the big flat backgrounds, like ink on card ──
+   Painted into the backgrounds (drawn once), not laid over the page, so it costs nothing while scrolling. */
+:root {
+  --bc-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='d'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -.27 .149'/%3E%3C/filter%3E%3Cfilter id='l'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .27 -.149'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23l)'/%3E%3C/svg%3E");
+}
+.bc-theme .bc-flavour,
+.bc-theme .bc-footer {
+  background-image: var(--bc-grain);
+  background-size: 180px 180px;
+}
+.bc-theme .bc-ring__pin::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--bc-grain) 0 0 / 180px 180px;
+  pointer-events: none;
+}

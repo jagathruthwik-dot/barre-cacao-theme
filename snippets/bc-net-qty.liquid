@@ -1,0 +1,16 @@
+{%- doc -%}
+  Outputs the net quantity as entered in Shopify (e.g. the custom.net_quantity value). Reads metafield custom.net_quantity,
+  falling back to the variant weight set in Shopify admin. Never hardcoded.
+
+  @param {product} product - the bar
+{%- enddoc -%}
+{%- liquid
+  assign v = product.selected_or_first_available_variant
+  assign net_qty = product.metafields.custom.net_quantity.value
+  if net_qty == blank and v.weight > 0
+    assign net_qty = v.weight | weight_with_unit: v.weight_unit
+  endif
+-%}
+{%- if net_qty != blank -%}
+  {{- net_qty | escape -}}
+{%- endif -%}

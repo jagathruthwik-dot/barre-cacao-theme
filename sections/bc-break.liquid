@@ -1,0 +1,622 @@
+{%- comment -%}
+  BC · Break the bar: a chocolate bar you can snap, one row at a time.
+  Each row that comes off reveals one fact (blocks). Without JS, or with
+  reduced motion, every fact is simply listed.
+{%- endcomment -%}
+{%- liquid
+  assign bc_product = section.settings.product
+  if bc_product == blank and request.page_type == 'product'
+    assign bc_product = product
+  endif
+  if bc_product == blank
+    assign bc_product = settings.bc_product
+  endif
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+  assign form_id = 'BcBuy-' | append: section.id
+-%}
+<section
+  id="{{ section.settings.anchor | default: 'the-bar' | handleize }}"
+  class="bc-section bc-surface bc-surface--{{ section.settings.background }} bc-break"
+  aria-labelledby="BcBreakTitle-{{ section.id }}"
+  data-bc-break
+  data-done-text="{{ section.settings.done_text | escape }}"
+>
+  <div class="bc-container bc-break__grid">
+    <header class="bc-break__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="bc-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      <h2 id="BcBreakTitle-{{ section.id }}" class="bc-display bc-display--l">{{ section.settings.heading | escape }}</h2>
+      <p class="bc-break__hint" data-bc-break-hint>{{ section.settings.hint | escape }}</p>
+    </header>
+
+    <div class="bc-break__stage">
+      <div class="bc-break__bar is-fresh" role="group" aria-label="{{ section.settings.heading | escape }}" data-bc-break-bar>
+        {%- for block in section.blocks -%}
+          <button
+            type="button"
+            class="bc-break__row"
+            data-bc-break-row
+            aria-pressed="false"
+            aria-controls="BcBreakFact-{{ block.id }}"
+            {{ block.shopify_attributes }}
+          >
+            <span class="bc-break__sq" aria-hidden="true"></span>
+            <span class="bc-break__sq" aria-hidden="true"></span>
+            <span class="bc-break__sq" aria-hidden="true"></span>
+            <span class="visually-hidden">Snap off row {{ forloop.index }}: {{ block.settings.title | escape }}</span>
+          </button>
+        {%- endfor -%}
+      </div>
+      <p class="bc-break__count" aria-hidden="true">
+        <span data-bc-break-count>0</span>/{{ section.blocks.size }}
+      </p>
+    </div>
+
+    <div class="bc-break__copy">
+      <ol class="bc-break__facts" role="list" aria-live="polite">
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign fact_title = block.settings.title
+            if settings.allow_sugar_free_claim and block.settings.title_sugar_free != blank
+              assign fact_title = block.settings.title_sugar_free
+            endif
+          -%}
+          <li id="BcBreakFact-{{ block.id }}" class="bc-break__fact" data-bc-break-fact>
+            <h3 class="bc-display bc-display--m">{{ fact_title | escape }}</h3>
+            <p>{{ block.settings.text | escape }}</p>
+          </li>
+        {%- endfor -%}
+      </ol>
+
+      <div class="bc-break__end">
+        <div class="bc-break__bull bc-doodle" aria-hidden="true">
+          {%- render 'bc-slot',
+            image: section.settings.mascot,
+            label: 'MASCOT',
+            asset: section.settings.mascot_asset,
+            ratio: '1 / 1',
+            kind: 'mascot',
+            sizes: '96px',
+            widths: '96, 192, 288',
+            decorative: true
+          -%}
+        </div>
+        <div class="bc-break__cta">
+          <p class="bc-break__line" data-bc-break-line>{{ section.settings.start_text | escape }}</p>
+          <div class="bc-break__buttons">
+            {%- render 'bc-buy-form',
+              product: bc_product,
+              form_id: form_id,
+              label: section.settings.buy_label,
+              size: 'lg'
+            -%}
+            <button type="button" class="bc-btn bc-btn--ghost bc-btn--lg bc-break__reset" data-bc-break-reset hidden>
+              {{- section.settings.reset_label | escape -}}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {%- if section.settings.show_label_details -%}
+    <div class="bc-container bc-break__label">
+      <details class="bc-details">
+        <summary class="bc-details__summary">
+          <span>{{ section.settings.details_label | escape }}</span>
+          <span class="bc-details__icon" aria-hidden="true"></span>
+        </summary>
+        <div class="bc-details__body">
+          {%- if bc_product != blank -%}
+            {%- render 'bc-nutrition', product: bc_product -%}
+          {%- else -%}
+            {%- render 'bc-todo', text: 'pick the product in Theme settings → Barre Cacao' -%}
+          {%- endif -%}
+        </div>
+      </details>
+    </div>
+  {%- endif -%}
+</section>
+
+{% stylesheet %}
+  .bc-break {
+    --bc-choc: var(--bc-color-ink);
+    --bc-choc-hi: color-mix(in srgb, var(--bc-color-ink) 80%, var(--bc-color-panel-2));
+    --bc-choc-lo: color-mix(in srgb, var(--bc-color-ink) 78%, black);
+    --bc-nut: color-mix(in srgb, var(--bc-color-panel-2) 55%, var(--bc-color-paper));
+    overflow: hidden;
+  }
+  .bc-break__grid {
+    display: grid;
+    gap: var(--bc-space-4);
+    grid-template-areas: 'head' 'stage' 'copy';
+  }
+  .bc-break__head {
+    grid-area: head;
+    display: grid;
+    gap: var(--bc-space-3);
+  }
+  .bc-break__hint {
+    margin: 0;
+    font-size: var(--bc-text-body-l);
+    font-weight: var(--bc-font-body-weight-bold);
+  }
+  .bc-break__stage {
+    grid-area: stage;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--bc-space-4);
+    padding-block: var(--bc-space-4);
+  }
+  .bc-break__copy {
+    grid-area: copy;
+    display: grid;
+    gap: var(--bc-space-6);
+    align-content: start;
+  }
+
+  /* The bar */
+  .bc-break__bar {
+    position: relative;
+    display: grid;
+    width: min(52vw, 24rem);
+    filter: drop-shadow(0 1.6rem 1.4rem rgba(61, 33, 23, 0.35));
+  }
+  .bc-break__row {
+    --bc-dx: -1.6rem;
+    --bc-rot: -5deg;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.35rem 0.7rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--bc-choc);
+    color: inherit;
+    cursor: grab;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 460ms cubic-bezier(0.3, 1.6, 0.5, 1), margin 320ms var(--bc-ease);
+  }
+  .bc-break__row:nth-child(even) {
+    --bc-dx: 1.6rem;
+    --bc-rot: 4deg;
+  }
+  .bc-break__row:first-child {
+    padding-top: 0.7rem;
+    border-radius: 1rem 1rem 0 0;
+  }
+  .bc-break__row:last-child {
+    padding-bottom: 0.7rem;
+    border-radius: 0 0 1rem 1rem;
+  }
+  .bc-break__sq {
+    aspect-ratio: 1 / 0.8;
+    border-radius: 0.7rem;
+    background: linear-gradient(150deg, var(--bc-choc-hi), var(--bc-choc) 60%);
+    box-shadow: inset 0 0.25rem 0 rgba(255, 255, 255, 0.1), inset 0 -0.4rem 0 var(--bc-choc-lo);
+  }
+  /* The broken edge: lighter crumb with hazelnut halves showing. */
+  .bc-break__row::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.2rem -0.9rem;
+    height: 1.4rem;
+    background:
+      radial-gradient(circle at 17% 40%, var(--bc-nut) 0 0.52rem, transparent 0.56rem),
+      radial-gradient(circle at 49% 55%, var(--bc-nut) 0 0.6rem, transparent 0.64rem),
+      radial-gradient(circle at 82% 40%, var(--bc-nut) 0 0.5rem, transparent 0.54rem),
+      var(--bc-choc-hi);
+    clip-path: polygon(0 0, 100% 0, 98% 55%, 91% 90%, 84% 60%, 75% 100%, 66% 62%, 57% 95%, 48% 58%, 39% 100%, 30% 64%, 21% 92%, 12% 58%, 5% 88%, 1% 50%);
+    opacity: 0;
+    transition: opacity 200ms linear;
+    pointer-events: none;
+  }
+  .bc-break__row.is-snapped {
+    margin-block: 0.9rem 1.5rem;
+    border-radius: 0.8rem;
+    cursor: default;
+    transform: translateX(var(--bc-dx)) rotate(var(--bc-rot));
+  }
+  .bc-break__row.is-snapped::after {
+    opacity: 1;
+  }
+  .bc-break__row:focus-visible {
+    z-index: 1;
+  }
+  @media (hover: hover) {
+    .bc-break__row:not(.is-snapped):hover .bc-break__sq {
+      filter: brightness(1.18);
+    }
+  }
+  .bc-break__bar.is-fresh .bc-break__row:first-child {
+    animation: bc-break-nudge 2.4s var(--bc-ease) 1.2s infinite;
+  }
+  @keyframes bc-break-nudge {
+    0%,
+    70%,
+    100% {
+      transform: none;
+    }
+    78% {
+      transform: translateX(-0.5rem) rotate(-2deg);
+    }
+    86% {
+      transform: translateX(0.3rem) rotate(1deg);
+    }
+  }
+  .bc-break__crumb {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.7rem;
+    height: 0.6rem;
+    border-radius: 0.2rem;
+    background: var(--bc-choc);
+    pointer-events: none;
+    animation: bc-break-crumb 620ms cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+  }
+  .bc-break__crumb:nth-child(odd) {
+    background: var(--bc-nut);
+    border-radius: 50%;
+  }
+  @keyframes bc-break-crumb {
+    to {
+      transform: translate(var(--bc-cx), var(--bc-cy)) rotate(var(--bc-cr));
+      opacity: 0;
+    }
+  }
+  .bc-break__count {
+    margin: 0;
+    font-family: var(--bc-font-display);
+    font-size: var(--bc-text-h3);
+    font-weight: var(--bc-font-display-weight);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Facts */
+  .bc-break__facts {
+    display: grid;
+    gap: var(--bc-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .bc-break__fact {
+    display: grid;
+    gap: var(--bc-space-2);
+  }
+  .bc-break__fact p {
+    margin: 0;
+    max-width: 44rem;
+    font-size: var(--bc-text-body-l);
+  }
+  .bc-break.is-armed .bc-break__facts {
+    min-height: 15rem;
+    align-content: start;
+  }
+  .bc-break.is-armed:not(.is-done) .bc-break__fact:not(.is-current) {
+    display: none;
+  }
+  .bc-break.is-armed .bc-break__fact.is-current {
+    animation: bc-break-pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  @keyframes bc-break-pop {
+    from {
+      opacity: 0;
+      transform: translateY(1.2rem) scale(0.97);
+    }
+  }
+  .bc-break.is-done .bc-break__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--bc-space-4) var(--bc-space-5);
+  }
+  .bc-break.is-done .bc-break__fact .bc-display {
+    font-size: var(--bc-text-h3);
+  }
+  .bc-break.is-done .bc-break__fact p {
+    font-size: var(--bc-text-small);
+  }
+  .bc-break:not(.is-armed) .bc-break__count,
+  .bc-break:not(.is-armed) .bc-break__hint {
+    display: none;
+  }
+
+  /* Bull + buy */
+  .bc-break__end {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--bc-space-4);
+    padding-top: var(--bc-space-5);
+    border-top: var(--bc-stroke) solid currentColor;
+  }
+  .bc-break__bull {
+    width: 7.2rem;
+  }
+  .bc-break__bull img {
+    border-radius: 50%;
+    box-shadow: 0 0 0 var(--bc-stroke-thick) var(--bc-color-paper);
+  }
+  .bc-break__reset[hidden] {
+    display: none;
+  }
+  .bc-break.is-done .bc-break__bull > * {
+    animation: bc-wobble 520ms var(--bc-ease) 2;
+  }
+  .bc-break__cta {
+    display: grid;
+    gap: var(--bc-space-3);
+  }
+  .bc-break__line {
+    margin: 0;
+    font-family: var(--bc-font-display);
+    font-size: var(--bc-text-display-m);
+    font-weight: var(--bc-font-display-weight);
+    line-height: 1.05;
+  }
+  .bc-break__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--bc-space-3);
+  }
+  .bc-break__label {
+    margin-top: var(--bc-space-8);
+  }
+
+  @media screen and (min-width: 990px) {
+    .bc-break__grid {
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+      grid-template-areas: 'stage head' 'stage copy';
+      grid-template-rows: auto 1fr;
+      column-gap: var(--bc-space-8);
+      align-items: start;
+    }
+    .bc-break__stage {
+      align-self: center;
+    }
+    .bc-break__bar {
+      width: min(24vw, 32rem);
+    }
+    .bc-break__bull {
+      width: 9.6rem;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  (() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const init = (root = document) => {
+      root.querySelectorAll('[data-bc-break]').forEach((section) => {
+        if (section.dataset.bcBreakBound) return;
+        section.dataset.bcBreakBound = 'true';
+
+        const bar = section.querySelector('[data-bc-break-bar]');
+        const rows = [...section.querySelectorAll('[data-bc-break-row]')];
+        const facts = [...section.querySelectorAll('[data-bc-break-fact]')];
+        const countEl = section.querySelector('[data-bc-break-count]');
+        const line = section.querySelector('[data-bc-break-line]');
+        const reset = section.querySelector('[data-bc-break-reset]');
+        const hint = section.querySelector('[data-bc-break-hint]');
+        if (!bar || !rows.length) return;
+
+        const startText = line ? line.textContent : '';
+        const hintText = hint ? hint.textContent : '';
+        section.classList.add('is-armed');
+
+        const snapped = () => rows.filter((row) => row.classList.contains('is-snapped')).length;
+
+        const crumbs = (row) => {
+          if (reduce.matches) return;
+          for (let i = 0; i < 7; i += 1) {
+            const crumb = document.createElement('span');
+            crumb.className = 'bc-break__crumb';
+            crumb.style.left = `${15 + Math.random() * 70}%`;
+            crumb.style.top = '90%';
+            crumb.style.setProperty('--bc-cx', `${(Math.random() - 0.5) * 140}px`);
+            crumb.style.setProperty('--bc-cy', `${30 + Math.random() * 70}px`);
+            crumb.style.setProperty('--bc-cr', `${(Math.random() - 0.5) * 360}deg`);
+            row.appendChild(crumb);
+            crumb.addEventListener('animationend', () => crumb.remove());
+          }
+        };
+
+        const sync = () => {
+          const count = snapped();
+          const done = count === rows.length;
+          if (countEl) countEl.textContent = count;
+          section.classList.toggle('is-done', done);
+          if (line) line.textContent = done && section.dataset.doneText ? section.dataset.doneText : startText;
+          if (reset) reset.hidden = !done;
+          if (hint) hint.textContent = count === 0 ? hintText : done ? '' : `${rows.length - count} to go.`;
+        };
+
+        const snap = (row) => {
+          if (row.classList.contains('is-snapped')) return;
+          const index = rows.indexOf(row);
+          bar.classList.remove('is-fresh');
+          row.classList.add('is-snapped');
+          row.setAttribute('aria-pressed', 'true');
+          facts.forEach((fact, i) => fact.classList.toggle('is-current', i === index));
+          crumbs(row);
+          if (navigator.vibrate && !reduce.matches) navigator.vibrate(12);
+          sync();
+        };
+
+        rows.forEach((row) => {
+          row.addEventListener('click', () => snap(row));
+          /* A short drag snaps too: it is a chocolate bar, people pull. */
+          let startX = null;
+          row.addEventListener('pointerdown', (event) => (startX = event.clientX));
+          row.addEventListener('pointermove', (event) => {
+            if (startX !== null && Math.abs(event.clientX - startX) > 14) {
+              startX = null;
+              snap(row);
+            }
+          });
+          ['pointerup', 'pointercancel', 'pointerleave'].forEach((type) => row.addEventListener(type, () => (startX = null)));
+        });
+
+        if (reset) {
+          reset.addEventListener('click', () => {
+            rows.forEach((row) => {
+              row.classList.remove('is-snapped');
+              row.setAttribute('aria-pressed', 'false');
+            });
+            facts.forEach((fact) => fact.classList.remove('is-current'));
+            sync();
+            rows[0].focus();
+          });
+        }
+        sync();
+      });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => init());
+    else init();
+    document.addEventListener('shopify:section:load', (event) => init(event.target));
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "BC · Break the bar",
+  "class": "bc-break-section",
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Eyebrow",
+      "default": "The bar"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Go on. Break it."
+    },
+    {
+      "type": "text",
+      "id": "hint",
+      "label": "Hint",
+      "default": "Tap a row to snap it off."
+    },
+    {
+      "type": "text",
+      "id": "start_text",
+      "label": "Line next to the mascot (before)",
+      "default": "Still in one piece. For now."
+    },
+    {
+      "type": "text",
+      "id": "done_text",
+      "label": "Line next to the mascot (all rows snapped)",
+      "default": "You broke it. You buy it."
+    },
+    {
+      "type": "text",
+      "id": "buy_label",
+      "label": "Button label",
+      "default": "Add to cart"
+    },
+    {
+      "type": "text",
+      "id": "reset_label",
+      "label": "Reset button label",
+      "default": "Put it back"
+    },
+    {
+      "type": "image_picker",
+      "id": "mascot",
+      "label": "Mascot"
+    },
+    {
+      "type": "text",
+      "id": "mascot_asset",
+      "label": "Built-in mascot (theme file)",
+      "default": "bc-bull-icon.webp"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_label_details",
+      "label": "Show full ingredients + nutrition (from metafields)",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "details_label",
+      "label": "Ingredients toggle label",
+      "default": "Full ingredients & nutrition"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product",
+      "info": "Leave empty to use Theme settings → Barre Cacao."
+    },
+    {
+      "type": "select",
+      "id": "background",
+      "label": "Background",
+      "options": [
+        { "value": "paper", "label": "Paper" },
+        { "value": "panel-1", "label": "Panel 1" },
+        { "value": "panel-2", "label": "Panel 2" },
+        { "value": "panel-3", "label": "Panel 3" }
+      ],
+      "default": "panel-1"
+    },
+    {
+      "type": "text",
+      "id": "anchor",
+      "label": "Anchor id",
+      "default": "the-bar"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "row",
+      "name": "Row + fact",
+      "settings": [
+        {
+          "type": "text",
+          "id": "title",
+          "label": "Fact",
+          "default": "70% cacao"
+        },
+        {
+          "type": "text",
+          "id": "title_sugar_free",
+          "label": "Fact (sugar-free version)",
+          "info": "Only shown when \"Allow zero sugar / sugar-free wording\" is ON."
+        },
+        {
+          "type": "textarea",
+          "id": "text",
+          "label": "One or two lines",
+          "default": "Enough to taste like proper dark chocolate. Not so much it tastes like a dare."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "BC · Break the bar",
+      "blocks": [
+        { "type": "row" },
+        { "type": "row" },
+        { "type": "row" },
+        { "type": "row" }
+      ]
+    }
+  ]
+}
+{% endschema %}

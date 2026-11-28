@@ -1,0 +1,85 @@
+{%- doc -%}
+  "Notify me" sign-up for a bar that isn't on sale yet.
+  A pill button that glides open into an email field (assets/bc-notify.js). Sending is a normal form
+  post, so Shopify's spam check keeps working; the page comes back on the same bar with the pill
+  saying "You're on the list" (remembered on that device). Without JS it is a plain form.
+  Each sign-up becomes a Shopify customer subscribed to email, tagged "newsletter" and `tag`,
+  so Customers → filter by tag shows who asked for which bar.
+
+  @param {string} id - unique form id on the page
+  @param {string} name - the flavour, e.g. "Orange"
+  @param {string} tag - customer tag, e.g. "flavour-orange"
+  @param {string} [button] - button label (default "Notify me when it lands")
+  @param {string} [label] - field label for screen readers (default "Email me when <name> lands")
+  @param {string} [ok] - what the pill says after signing up (default "You're on the list")
+  @param {string} [done] - read out after signing up (default "We'll email you the day <name> lands.")
+{%- enddoc -%}
+{%- liquid
+  assign btn_label = button | default: 'Notify me when it lands'
+  assign field_label = label
+  if field_label == blank
+    assign field_label = 'Email me when ' | append: name | append: ' lands'
+  endif
+  assign ok_text = ok | default: "You're on the list"
+  assign done_text = done
+  if done_text == blank
+    assign done_text = "We'll email you the day " | append: name | append: ' lands.'
+  endif
+-%}
+{%- form 'customer', id: id, class: 'bc-notify', data-bc-notify: '' -%}
+  <input type="hidden" name="contact[tags]" value="newsletter,{{ tag | escape }}">
+  {%- if form.posted_successfully? -%}
+    <span hidden data-bc-notify-posted></span>
+  {%- endif -%}
+  {%- if form.errors -%}
+    <span hidden data-bc-notify-error>{{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}</span>
+  {%- endif -%}
+
+  <div class="bc-notify__pill" data-bc-notify-pill>
+    <button
+      type="button"
+      class="bc-notify__open"
+      aria-controls="{{ id }}-email"
+      aria-expanded="false"
+      data-bc-notify-open
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M6 10a6 6 0 0 1 12 0c0 4.6 1.4 6.1 2 6.6H4c.6-.5 2-2 2-6.6z"/><path d="M10 20.2a2.1 2.1 0 0 0 4 0"/>
+      </svg>
+      <span>{{ btn_label | escape }}</span>
+    </button>
+
+    <span class="bc-notify__field">
+      <label class="visually-hidden" for="{{ id }}-email">{{ field_label | escape }}</label>
+      <input
+        id="{{ id }}-email"
+        class="bc-notify__input"
+        type="email"
+        name="contact[email]"
+        value="{{ form.email }}"
+        placeholder="Your email"
+        autocomplete="email"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="send"
+        required
+      >
+      <button type="submit" class="bc-notify__send">
+        <span class="visually-hidden">{{ btn_label | escape }}</span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/>
+        </svg>
+        <span class="bc-notify__spin" aria-hidden="true"></span>
+      </button>
+    </span>
+
+    <span class="bc-notify__ok" tabindex="-1" data-bc-notify-ok>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M5 12.5l4.5 4.5L19 7.5"/>
+      </svg>
+      <span>{{ ok_text | escape }}</span>
+    </span>
+  </div>
+
+  <span class="visually-hidden" aria-live="polite" data-bc-notify-live data-done="{{ ok_text | escape }}. {{ done_text | escape }}"></span>
+{%- endform -%}
