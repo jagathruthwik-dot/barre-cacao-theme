@@ -157,6 +157,9 @@
               {{ block.settings.answer }}
               {{ dynamic_answer }}
             {%- endif -%}
+            {%- if block.settings.source == 'storage' and section.settings.show_melt_demo -%}
+              {%- render 'bc-melt-demo', id: block.id -%}
+            {%- endif -%}
           </div>
         </details>
       {%- endfor -%}
@@ -187,6 +190,13 @@
       "id": "heading",
       "label": "Heading",
       "default": "Questions, answered dryly."
+    },
+    {
+      "type": "checkbox",
+      "id": "show_melt_demo",
+      "label": "Melt slider in the storage answer",
+      "default": true,
+      "info": "A little bar that softens as you drag the room temperature up. Shows under questions set to \"Storage\"."
     },
     {
       "type": "image_picker",

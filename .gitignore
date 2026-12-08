@@ -10,3 +10,7 @@
 .shopify/
 node_modules/
 *.log
+
+# taste-skill checks (local only)
+.taste-skill/
+shots/

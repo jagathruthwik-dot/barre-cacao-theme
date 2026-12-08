@@ -781,6 +781,12 @@ html.bc-intro-playing {
 .bc-intro__skip:focus-visible {
   opacity: 1;
 }
+/* Step 3: the two halves of the snapped screen (bc-ring.js snapOpen), pivoting from the bottom middle. */
+.bc-intro--half {
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
 /* Step 2: full. The wave goes, the logo gives a little settle, and the line replaces the count. */
 .bc-intro.is-logo .bc-intro__count {
   opacity: 0;

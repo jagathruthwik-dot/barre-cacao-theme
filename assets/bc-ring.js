@@ -428,6 +428,43 @@
   }
 
   // Entry screen: count to 100%, then the logo, then it fades as the ring's bars rise and deal out.
+  // End of the entry screen: it snaps open like a bar. Two copies of the screen, each cut along the same
+  // rough break, bend for an instant (as a bar does before it snaps) and then swing apart, uncovering the ring.
+  const BREAK_LEFT = 'polygon(0 0, 50.6% 0, 49.2% 13%, 51% 26%, 48.9% 40%, 50.8% 55%, 49% 69%, 51.1% 83%, 49.5% 100%, 0 100%)';
+  const BREAK_RIGHT = 'polygon(50.6% 0, 100% 0, 100% 100%, 49.5% 100%, 51.1% 83%, 49% 69%, 50.8% 55%, 48.9% 40%, 51% 26%, 49.2% 13%)';
+  const snapOpen = (intro) => {
+    if (reduceMotionQuery.matches || !intro.animate) return false;
+    const halves = [BREAK_LEFT, BREAK_RIGHT].map((clip) => {
+      const half = intro.cloneNode(true);
+      half.removeAttribute('data-bc-intro');
+      half.querySelectorAll('[data-bc-intro-skip]').forEach((button) => button.remove());
+      half.classList.add('bc-intro--half');
+      half.style.clipPath = clip;
+      intro.after(half);
+      return half;
+    });
+    // Hide the whole screen at once (its usual fade-out would keep it showing between the halves).
+    intro.style.transition = 'none';
+    intro.style.visibility = 'hidden';
+    window.IK?.sound?.play('tick');
+    const swing = (half, dir) =>
+      half.animate(
+        [
+          { transform: 'none' },
+          { transform: `rotate(${dir * 1.4}deg)`, offset: 0.16 },
+          { transform: `translate(${dir * 64}%, 6%) rotate(${dir * 8}deg)` },
+        ],
+        { duration: 950, easing: 'cubic-bezier(0.6, 0, 0.25, 1)', fill: 'forwards' }
+      ).finished;
+    Promise.all([swing(halves[0], -1), swing(halves[1], 1)])
+      .catch(() => {})
+      .then(() => {
+        halves.forEach((half) => half.remove());
+        intro.remove();
+      });
+    return true;
+  };
+
   const playIntro = () => {
     const intro = document.querySelector('[data-bc-intro]');
     const root = document.documentElement;
@@ -441,7 +478,6 @@
       if (finished) return;
       finished = true;
       timers.forEach(clearTimeout);
-      intro.classList.add('is-done');
       root.classList.remove('bc-intro-playing');
       try {
         sessionStorage.setItem('bc-intro-seen', '1');
@@ -449,7 +485,11 @@
         /* private mode: the intro just plays again next time */
       }
       document.dispatchEvent(new CustomEvent('bc:intro:done'));
-      setTimeout(() => intro.remove(), 800);
+      // The screen breaks open like a bar; if it can't, it fades as before.
+      if (!snapOpen(intro)) {
+        intro.classList.add('is-done');
+        setTimeout(() => intro.remove(), 800);
+      }
     };
 
     const COUNT_MS = 1300;

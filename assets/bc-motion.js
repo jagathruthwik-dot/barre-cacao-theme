@@ -3,7 +3,7 @@
    1. Page transitions: the next page opens in a circle from where you tapped, and a bar tapped on the
       homepage ring or in "Meet the rest" glides into place on its page (the browser's View Transitions;
       the arriving half is a small script in layout/theme.liquid).
-   2. Add to cart: the pack flies along an arc into the bag, and the bag bounces.
+   2. Add to cart: the pack pours into the bag like a genie, and the bag bounces.
    3. Big headings rise into view word by word.
    4. Sections and cards ease in as you scroll ("Meet the rest" from the middle out).
    5. Buttons give a little squash when pressed.
@@ -11,8 +11,9 @@
    7. FAQ answers glide open and shut.
    9. Phone menu: a full-screen chocolate panel that opens out of the menu button.
   10. Product photos: tap to open full screen; pinch, double-tap, scroll or click to zoom.
-  11. The "No added sugar" stamp turns slowly and spins up when you point at the bar.
+  11. The "No added sugar" stamp thumps down, turns slowly, and spins up when you point at the bar or scroll.
   12. The melted chocolate along the top of the footer only moves while it's on screen.
+  13. The storage FAQ has a slider: drag the room temperature up and the bar softens, sags and drips.
   Visitors who turn off animations get the still site.
 */
 (() => {
@@ -102,6 +103,54 @@
       { duration: 560, easing: 'ease-out' }
     );
   };
+  // The pack pours into the bag like a genie: cut into thin strips that narrow early and slide in late,
+  // the strips nearest the bag first, so together they form a funnel. Each strip is its own Web Animation,
+  // worked out up front, so the browser runs it without per-frame script.
+  const genie = (img, bag) => {
+    const a = img.getBoundingClientRect();
+    const b = bag.getBoundingClientRect();
+    const src = img.currentSrc || img.src;
+    const STRIPS = 24;
+    const TOTAL = 760; // ms from the first strip leaving to the last one landing
+    const box = document.createElement('div');
+    box.className = 'bc-genie';
+    box.setAttribute('aria-hidden', 'true');
+    Object.assign(box.style, { left: `${a.left}px`, top: `${a.top}px`, width: `${a.width}px`, height: `${a.height}px` });
+    const tx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const bagAbove = b.top + b.height / 2 < a.top + a.height / 2;
+    const stripH = a.height / STRIPS;
+    const anims = [];
+    for (let k = 0; k < STRIPS; k += 1) {
+      const strip = document.createElement('i');
+      Object.assign(strip.style, {
+        top: `${k * stripH}px`,
+        height: `${stripH + 1}px`,
+        backgroundImage: `url("${src}")`,
+        backgroundSize: `${a.width}px ${a.height}px`,
+        backgroundPosition: `0 ${-k * stripH}px`,
+      });
+      box.appendChild(strip);
+      const ty = b.top + b.height / 2 - (a.top + (k + 0.5) * stripH);
+      const order = bagAbove ? k / (STRIPS - 1) : 1 - k / (STRIPS - 1); // 0 = nearest the bag, leaves first
+      const frames = [];
+      for (let i = 0; i <= 12; i += 1) {
+        const p = i / 12;
+        const e = p * p * (3 - 2 * p);
+        const pinch = Math.min(1, e * 1.35);
+        frames.push({
+          transform: `translate(${(tx * e * e).toFixed(1)}px, ${(ty * e).toFixed(1)}px) scale(${(1 - pinch * 0.95).toFixed(3)}, ${(1 - e * 0.5).toFixed(3)})`,
+          opacity: p > 0.9 ? Number((1 - (p - 0.9) / 0.1).toFixed(2)) : 1,
+        });
+      }
+      anims.push(strip.animate(frames, { duration: TOTAL * 0.62, delay: order * TOTAL * 0.38, easing: 'linear', fill: 'both' }));
+    }
+    document.body.appendChild(box);
+    return Promise.all(anims.map((anim) => anim.finished)).then(
+      () => box.remove(),
+      () => box.remove()
+    );
+  };
+
   // Returns a promise that resolves when the pack lands (or null if nothing flies).
   const flyToBag = (detail) => {
     const bag = document.getElementById('cart-icon-bubble');
@@ -118,7 +167,9 @@
     }
     let from = img ? img.getBoundingClientRect() : null;
     let src = img ? img.currentSrc || img.src : '';
-    if (!from || !from.width || from.bottom < 0 || from.top > window.innerHeight) {
+    // The pack is on screen: it pours into the bag.
+    if (from && from.width && from.bottom > 0 && from.top < window.innerHeight) return genie(img, bag);
+    {
       // No pack on screen (the header Buy button, the sticky bar): fly the product photo from the button.
       const button = form && (form.querySelector('button[name="add"]') || form);
       if (!button || !detail.thumb) return null;
@@ -653,31 +704,82 @@
     });
   };
 
-  /* ── 11. The stamp turns ────────────────────────────────────────── */
+  /* ── 11. The stamp: thumps down, turns, spins up when you point or scroll ── */
   const stamps = () => {
     document.querySelectorAll('[data-bc-stamp]').forEach((stamp) => {
       const ring = stamp.querySelector('.bc-stamp__ring');
-      if (!ring || reduce || !ring.animate) return;
+      if (!ring || reduce || !ring.animate || stamp.dataset.bcStampReady) return;
+      stamp.dataset.bcStampReady = 'true';
       const spin = ring.animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], { duration: 26000, iterations: Infinity });
+      // Speed: a little faster while you point at the bar, a lot faster while you scroll, then it coasts back.
       let rate = 1;
-      let goal = 1;
+      let hover = 1;
+      let scrollBoost = 1;
       let frame = 0;
-      const glide = () => {
-        rate += (goal - rate) * 0.07;
+      let last = 0;
+      const glide = (now) => {
+        const dt = Math.min(100, now - (last || now - 16));
+        last = now;
+        const goal = Math.max(hover, scrollBoost);
+        rate += (goal - rate) * (1 - Math.exp(-dt / 180));
         if (Math.abs(goal - rate) < 0.02) rate = goal;
         spin.playbackRate = rate;
         frame = rate === goal ? 0 : requestAnimationFrame(glide);
+        if (!frame) last = 0;
       };
-      const speed = (value) => {
-        goal = value;
+      const wake = () => {
         if (!frame) frame = requestAnimationFrame(glide);
       };
       const zone = stamp.closest('.bc-ring--solo') || stamp;
       zone.addEventListener('pointerenter', (event) => {
-        if (event.pointerType === 'mouse') speed(6);
+        if (event.pointerType !== 'mouse') return;
+        hover = 6;
+        wake();
       });
-      zone.addEventListener('pointerleave', () => speed(1));
-      watch(stamp, (visible) => (visible ? spin.play() : spin.pause()));
+      zone.addEventListener('pointerleave', () => {
+        hover = 1;
+        wake();
+      });
+      let visible = false;
+      let lastY = window.scrollY;
+      let lastT = performance.now();
+      let coast = 0;
+      window.addEventListener(
+        'scroll',
+        () => {
+          const now = performance.now();
+          const speed = (Math.abs(window.scrollY - lastY) / Math.max(16, now - lastT)) * 1000; // px a second
+          lastY = window.scrollY;
+          lastT = now;
+          if (!visible) return;
+          scrollBoost = Math.min(12, 1 + speed / 120);
+          wake();
+          clearTimeout(coast);
+          coast = setTimeout(() => {
+            scrollBoost = 1;
+            wake();
+          }, 160);
+        },
+        { passive: true }
+      );
+      // The first time it comes into view it thumps down onto the page, like a rubber stamp.
+      let stamped = false;
+      watch(stamp, (isVisible) => {
+        visible = isVisible;
+        if (isVisible) spin.play();
+        else spin.pause();
+        if (!isVisible || stamped) return;
+        stamped = true;
+        stamp.animate(
+          [
+            { scale: '1.8', opacity: 0 },
+            { scale: '0.9', opacity: 1, offset: 0.55 },
+            { scale: '1.05', offset: 0.75 },
+            { scale: '1' },
+          ],
+          { duration: 620, delay: 380, easing: 'cubic-bezier(0.3, 0.7, 0.4, 1)', fill: 'backwards' }
+        );
+      });
     });
   };
 
@@ -705,6 +807,42 @@
     });
   };
 
+  /* ── 13. "How warm is your room?" melt slider (FAQ storage answer) ── */
+  const meltDemos = () => {
+    document.querySelectorAll('[data-bc-melt-demo]').forEach((demo) => {
+      if (demo.dataset.bcMeltReady) return;
+      demo.dataset.bcMeltReady = 'true';
+      const input = demo.querySelector('[data-bc-melt-input]');
+      const temp = demo.querySelector('[data-bc-melt-temp]');
+      const note = demo.querySelector('[data-bc-melt-note]');
+      const bar = demo.querySelector('[data-bc-melt-bar]');
+      const wobble = demo.querySelector('feDisplacementMap');
+      if (!input || !temp || !note || !bar) return;
+      const NOTES = {
+        ok: 'Crisp. A cool shelf is fine.',
+        soft: 'Going soft. Fridge it, then give it ten minutes out before eating.',
+        melted: "That's a drink now. Fridge it, always.",
+      };
+      const update = () => {
+        const t = Number(input.value);
+        const heat = clamp((t - 25) / 12, 0, 1); // 0 at 25°C and below, 1 at 37°C and up
+        const state = t >= 32 ? 'melted' : t >= 25 ? 'soft' : 'ok';
+        temp.textContent = `${t}°C`;
+        demo.style.setProperty('--heat', heat.toFixed(3));
+        input.style.setProperty('--fill', `${(((t - 15) / 25) * 100).toFixed(1)}%`);
+        // The wobble filter only runs once the bar is actually warm.
+        bar.style.filter = heat > 0 ? bar.dataset.filter : '';
+        if (wobble) wobble.setAttribute('scale', (heat * 14).toFixed(1));
+        if (demo.dataset.state !== state) {
+          demo.dataset.state = state;
+          note.textContent = NOTES[state];
+        }
+      };
+      input.addEventListener('input', update);
+      update();
+    });
+  };
+
   const init = () => {
     words();
     reveals();
@@ -715,6 +853,7 @@
     lightbox();
     stamps();
     melts();
+    meltDemos();
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
@@ -727,5 +866,6 @@
     accordions();
     stamps();
     melts();
+    meltDemos();
   });
 })();

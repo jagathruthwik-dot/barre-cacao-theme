@@ -1,0 +1,43 @@
+{%- doc -%}
+  "How warm is your room?": a little bar that softens, sags and drips as the visitor drags the
+  temperature up. Shown inside the "Storage in Indian summers?" FAQ answer (sections/bc-faq.liquid).
+  The script that moves it is in assets/bc-motion.js; without JS it is a still bar and the slider.
+
+  @param {string} id - unique id on the page (the FAQ block id)
+{%- enddoc -%}
+{%- assign melt_id = 'BcMelt-' | append: id -%}
+<div class="bc-melt-demo" data-bc-melt-demo data-state="ok">
+  <div class="bc-melt-demo__stage" aria-hidden="true">
+    <span class="bc-melt-demo__bar" data-bc-melt-bar data-filter="url(#{{ melt_id }}-wobble)">
+      {%- for i in (1..8) -%}<i></i>{%- endfor -%}
+      <span class="bc-melt-demo__drips"><b></b><b></b><b></b></span>
+    </span>
+    <span class="bc-melt-demo__puddle"></span>
+  </div>
+  <label class="bc-melt-demo__control" for="{{ melt_id }}">
+    <span class="bc-melt-demo__label">How warm is your room?</span>
+    <span class="bc-melt-demo__row">
+      <input
+        id="{{ melt_id }}"
+        class="bc-melt-demo__range"
+        type="range"
+        min="15"
+        max="40"
+        step="1"
+        value="22"
+        data-bc-melt-input
+        aria-describedby="{{ melt_id }}-note"
+      >
+      <output class="bc-melt-demo__temp" for="{{ melt_id }}" data-bc-melt-temp>22°C</output>
+    </span>
+  </label>
+  <p id="{{ melt_id }}-note" class="bc-melt-demo__note" aria-live="polite" data-bc-melt-note>
+    Crisp. A cool shelf is fine.
+  </p>
+  <svg class="bc-melt-demo__defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="{{ melt_id }}-wobble" x="-10%" y="-10%" width="120%" height="140%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.018 0.06" numOctaves="2" seed="4"/>
+      <feDisplacementMap in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+</div>

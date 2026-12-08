@@ -430,3 +430,186 @@ html.bc-lightbox-open {
   background: var(--bc-grain) 0 0 / 180px 180px;
   pointer-events: none;
 }
+
+/* ── 2b. Add to cart: the pack pouring into the bag (genie strips) ── */
+.bc-genie {
+  position: fixed;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+.bc-genie i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+  background-repeat: no-repeat;
+  will-change: transform, opacity;
+}
+
+/* ── 13. "How warm is your room?" melt slider (FAQ storage answer) ── */
+.bc-melt-demo {
+  --heat: 0;
+  display: grid;
+  gap: 1rem;
+  max-width: 44rem;
+  margin-top: 1.6rem;
+  padding: 1.8rem 2rem 1.6rem;
+  border-radius: 1.6rem;
+  background: color-mix(in srgb, var(--bc-color-surface) 80%, transparent);
+  color: var(--bc-color-ink);
+}
+/* Room for the bar to sag and drip into, with the puddle at the bottom. */
+.bc-melt-demo__stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  height: 20rem;
+}
+.bc-melt-demo__bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  width: min(100%, 22rem);
+  margin-top: 2.6rem;
+  padding: 0.6rem;
+  border-radius: calc(0.8rem + var(--heat) * 1.2rem);
+  background: #3d2117;
+  box-shadow: 0 1.4rem 2rem -1.4rem rgba(42, 20, 13, 0.65);
+  /* Sags from the top as it warms, leaning a touch to one side. */
+  transform-origin: 50% 0;
+  transform: translateY(calc(var(--heat) * 1rem)) scaleY(calc(1 + var(--heat) * 0.12)) skewX(calc(var(--heat) * 5deg));
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-radius 0.3s ease;
+}
+.bc-melt-demo__bar > i {
+  display: block;
+  aspect-ratio: 1.15;
+  border-radius: calc(0.35rem + var(--heat) * 1.6rem);
+  background: linear-gradient(160deg, #6f412c, #4a2a1d 55%, #3a2016);
+  box-shadow: inset 0 0.25rem 0 rgba(255, 255, 255, calc(0.13 + var(--heat) * 0.12)), inset 0 -0.35rem 0 rgba(0, 0, 0, calc(0.3 - var(--heat) * 0.2));
+  transition: border-radius 0.3s ease;
+}
+/* Drips grow from the bottom edge once it's past 25°C. */
+.bc-melt-demo__drips {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - 0.4rem);
+  height: 0;
+}
+.bc-melt-demo__drips b {
+  position: absolute;
+  top: 0;
+  width: 1.1rem;
+  height: calc(var(--heat) * 3.6rem);
+  border-radius: 0 0 1rem 1rem;
+  background: #3d2117;
+  transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bc-melt-demo__drips b:nth-child(1) {
+  left: 18%;
+}
+.bc-melt-demo__drips b:nth-child(2) {
+  left: 52%;
+  height: calc(var(--heat) * 2.4rem);
+}
+.bc-melt-demo__drips b:nth-child(3) {
+  left: 78%;
+  height: calc(var(--heat) * 4.4rem);
+}
+.bc-melt-demo__puddle {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 50%;
+  width: 24rem;
+  height: 1.4rem;
+  margin-left: -12rem;
+  border-radius: 50%;
+  background: #3d2117;
+  opacity: calc(var(--heat) * 0.9);
+  transform: scaleX(calc(0.15 + var(--heat) * 0.85));
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+.bc-melt-demo__control {
+  display: grid;
+  gap: 0.6rem;
+}
+.bc-melt-demo__label {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.bc-melt-demo__row {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+.bc-melt-demo__range {
+  --fill: 28%;
+  flex: 1;
+  height: 0.8rem;
+  border-radius: 99rem;
+  /* Cool blue to warm orange, filled up to the thumb. */
+  background: linear-gradient(90deg, #3ea0dc, #e59364 60%, #a0301e) 0 0 / var(--fill) 100% no-repeat,
+    color-mix(in srgb, var(--bc-color-ink) 14%, transparent);
+  accent-color: var(--bc-color-ink);
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+.bc-melt-demo__range::-webkit-slider-thumb {
+  width: 2.6rem;
+  height: 2.6rem;
+  border: 0.3rem solid var(--bc-color-surface);
+  border-radius: 50%;
+  background: var(--bc-color-ink);
+  box-shadow: 0 0.2rem 0.6rem rgba(42, 20, 13, 0.35);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.bc-melt-demo__range::-moz-range-thumb {
+  width: 2rem;
+  height: 2rem;
+  border: 0.3rem solid var(--bc-color-surface);
+  border-radius: 50%;
+  background: var(--bc-color-ink);
+}
+.bc-melt-demo__range:focus-visible {
+  outline: 0.3rem solid var(--bc-color-ink);
+  outline-offset: 0.4rem;
+}
+.bc-melt-demo__temp {
+  min-width: 5.4rem;
+  font-family: var(--bc-font-display);
+  font-size: 2.4rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #3ea0dc;
+  transition: color 0.3s ease;
+}
+.bc-melt-demo[data-state='soft'] .bc-melt-demo__temp {
+  color: #c96a3a;
+}
+.bc-melt-demo[data-state='melted'] .bc-melt-demo__temp {
+  color: #a0301e;
+}
+.bc-melt-demo .bc-melt-demo__note {
+  margin: 0;
+  font-weight: 700;
+}
+.bc-melt-demo__defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bc-melt-demo__bar,
+  .bc-melt-demo__bar > i,
+  .bc-melt-demo__drips b,
+  .bc-melt-demo__puddle,
+  .bc-melt-demo__temp {
+    transition: none;
+  }
+}
