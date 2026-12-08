@@ -64,21 +64,21 @@
           "type": "question",
           "settings": {
             "question": "What is allulose?",
-            "answer": "<p>A rare sugar. It turns up naturally in small amounts in foods like figs and raisins, and it tastes like sugar. We use it instead of added sugar.</p>"
+            "answer": "<p>A rare sugar. It turns up naturally in small amounts in foods like figs and raisins, and it tastes like sugar. It's what sweetens our bar.</p>"
           }
         },
         "question_2": {
           "type": "question",
           "settings": {
             "question": "Does it taste sweet like normal chocolate?",
-            "answer": "<p>Sweet, yes. Candy-sweet, no. It's a 70% bar with roasted hazelnuts: rich, toasty, a proper snap, without the punishing bitterness of a 90% bar.</p>"
+            "answer": "<p>Gently sweet, the way a good dark bar is. It's a 70% bar with roasted hazelnuts: rich, toasty, with a proper snap and far less bitterness than a 90% bar.</p>"
           }
         },
         "question_3": {
           "type": "question",
           "settings": {
             "question": "Why no maltitol or stevia?",
-            "answer": "<p>Maltitol is known for bloating. Stevia leaves an aftertaste, and it isn't permitted in chocolate in India anyway. Allulose had neither problem, so it got the job.</p>"
+            "answer": "<p>Maltitol is known for bloating. Stevia leaves an aftertaste, and Indian food rules keep it out of chocolate anyway. Allulose avoids both, so it got the job.</p>"
           }
         },
         "question_4": {

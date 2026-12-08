@@ -317,6 +317,15 @@
       [...rte.children].forEach((el, i) => tag(el, Math.min(i, 6)));
     });
     document.querySelectorAll('.bc-pdp').forEach((pdp) => pdp.querySelectorAll('.bc-gallery, .bc-pdp__info').forEach((el, i) => tag(el, i)));
+    // Keyboard users: a part that hasn't eased in yet shows at once when focus lands in it.
+    document.addEventListener('focusin', (event) => {
+      const el = event.target.closest && event.target.closest('[data-bc-reveal]:not(.is-in)');
+      if (!el) return;
+      el.style.transition = 'none';
+      el.classList.add('is-in');
+      io.unobserve(el);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.style.removeProperty('transition')));
+    });
   };
 
   /* ── 5. Buttons squash a little when pressed ────────────────────── */

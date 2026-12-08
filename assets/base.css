@@ -2430,10 +2430,6 @@ input[type='checkbox'] {
   }
 }
 
-.header *[tabindex='-1']:focus {
-  outline: none;
-}
-
 .header__heading {
   margin: 0;
   line-height: 0;

@@ -663,6 +663,10 @@
   justify-items: start;
   gap: var(--bc-space-4);
 }
+/* On the blue ground the muted mix reads 4.2:1; the eyebrow takes the full ink. */
+.bc-faq__head .bc-eyebrow {
+  color: var(--bc-fg, currentColor);
+}
 .bc-faq__mascot {
   width: clamp(12rem, 18vw, 26rem);
   margin-bottom: var(--bc-space-2);
@@ -762,6 +766,15 @@
 }
 .bc-gallery__thumb[aria-current='true'] {
   border-color: currentColor;
+}
+/* Focus rings drawn inside the frame: the scrolling strip would clip a ring drawn outside it. */
+.bc-gallery__track:focus-visible {
+  outline: var(--bc-stroke-thick) solid currentColor;
+  outline-offset: -0.4rem;
+}
+.bc-gallery__thumb:focus-visible {
+  outline: var(--bc-stroke-thick) solid currentColor;
+  outline-offset: -0.5rem;
 }
 .bc-gallery__thumb .bc-slot {
   border-radius: calc(var(--bc-radius-m) - 0.2rem);

@@ -52,6 +52,8 @@
             strip.innerHTML = DIGITS.map((d) => `<span>${d}</span>`).join('');
             // A new column starts at 0 (or its own digit on first paint) and rolls to its digit.
             strip.style.setProperty('--d', first && !animateOnMount ? ch : 0);
+            // At rest only the shown digit is drawn; the others come back while it rolls.
+            strip.addEventListener('transitionend', () => strip.classList.add('is-rest'));
             cell.append(strip);
           } else {
             cell.className = 'ik-roll-sym';
@@ -59,7 +61,15 @@
         }
         if (isDigit) {
           const strip = cell.firstChild;
-          requestAnimationFrame(() => strip.style.setProperty('--d', ch));
+          Array.from(strip.children).forEach((s, k) => s.classList.toggle('is-on', String(k) === ch));
+          if (strip.style.getPropertyValue('--d').trim() === ch) {
+            strip.classList.add('is-rest');
+          } else {
+            strip.classList.remove('is-rest');
+            requestAnimationFrame(() => strip.style.setProperty('--d', ch));
+            clearTimeout(strip.restTimer);
+            strip.restTimer = setTimeout(() => strip.classList.add('is-rest'), 1500);
+          }
         } else {
           // A plain space inside an inline-block collapses to nothing; keep it visible.
           cell.textContent = ch === ' ' ? '\u00a0' : ch;

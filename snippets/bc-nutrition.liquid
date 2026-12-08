@@ -20,14 +20,14 @@
 <div class="bc-nutrition">
   <div class="bc-nutrition__col">
     {%- if ingredients != blank -%}
-      <h3 class="bc-nutrition__title">Ingredients</h3>
+      <h2 class="bc-nutrition__title">Ingredients</h2>
       <p class="bc-nutrition__text">{{ ingredients | escape | newline_to_br }}</p>
     {%- elsif settings.bc_show_placeholders -%}
-      <h3 class="bc-nutrition__title">Ingredients</h3>
+      <h2 class="bc-nutrition__title">Ingredients</h2>
       <p class="bc-nutrition__text">{%- render 'bc-todo', text: 'exact ingredient list from supplier label (metafield custom.ingredients)' -%}</p>
     {%- endif -%}
 
-    <h3 class="bc-nutrition__title">Allergens</h3>
+    <h2 class="bc-nutrition__title">Allergens</h2>
     {%- if allergens != blank -%}
       <p class="bc-nutrition__text">{{ allergens | escape | newline_to_br }}</p>
     {%- else -%}
@@ -40,7 +40,7 @@
 
   {%- if table_raw != blank or settings.bc_show_placeholders -%}
   <div class="bc-nutrition__col">
-    <h3 class="bc-nutrition__title">Nutrition information</h3>
+    <h2 class="bc-nutrition__title">Nutrition information</h2>
     {%- if table_raw != blank -%}
       {%- assign rows = table_raw | newline_to_br | split: '<br />' -%}
       <div class="bc-table-wrap" role="region" aria-label="Nutrition information" tabindex="0">

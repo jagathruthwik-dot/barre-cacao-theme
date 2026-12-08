@@ -335,6 +335,8 @@ html.bc-lightbox-open {
   bottom: calc(100% - 2px);
   height: 8.8rem;
   pointer-events: none;
+  /* The goo may spill upward, never sideways (it made small phones scroll sideways). */
+  overflow-x: clip;
 }
 .bc-melt__svg {
   display: block;

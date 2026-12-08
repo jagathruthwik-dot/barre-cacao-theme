@@ -220,7 +220,8 @@ product-component {
 .bc-btn {
   --bc-b-bg: var(--bc-btn-bg, var(--bc-color-accent));
   --bc-b-fg: var(--bc-btn-fg, var(--bc-color-accent-ink));
-  --bc-b-border: var(--bc-b-bg);
+  /* Filled buttons: the fill shows through a clear border, so they read as one style with the kit's Add to cart. */
+  --bc-b-border: transparent;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -713,6 +714,18 @@ html.bc-announce-hidden .bc-announce-section {
   align-items: center;
   gap: var(--bc-space-2);
 }
+/* Very small phones (320px): the logo and the three actions share 288px, so both give a little. */
+@media screen and (max-width: 359px) {
+  .bc-header__inner {
+    gap: var(--bc-space-2);
+  }
+  .bc-header__logo-img {
+    width: 34vw;
+  }
+  .bc-header__actions {
+    gap: 0.4rem;
+  }
+}
 .bc-header__icon {
   position: relative;
   display: grid;
@@ -939,6 +952,10 @@ html.bc-announce-hidden .bc-announce-section {
   html.bc-sticky-on .bc-footer {
     padding-bottom: calc(var(--bc-sticky-bar-h) + var(--bc-space-5));
   }
+  /* The big wordmark tucks into the footer's bottom padding; with the buy bar showing it ends above the bar instead. */
+  html.bc-sticky-on .bc-footer__mega {
+    margin-bottom: 0;
+  }
 }
 
 /* ── Footer ─────────────────────────────────────────────────────── */
@@ -955,6 +972,7 @@ html.bc-announce-hidden .bc-announce-section {
 }
 .bc-footer__grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--bc-space-8);
 }
 .bc-footer__wordmark {

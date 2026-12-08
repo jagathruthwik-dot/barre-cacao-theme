@@ -6,7 +6,8 @@
   --bc-ring-ink-muted: #d6c3a6;
   --bc-ring-accent: #e59364;
   --bc-ring-glow: #3ea0dc;
-  --bc-ring-top: calc(var(--bc-header-h) + var(--bc-announce-offset, 0px));
+  /* The header's bottom border counts too, or the ring runs 2.5px past the screen. */
+  --bc-ring-top: calc(var(--bc-header-h) + var(--bc-stroke, 0px) + var(--bc-announce-offset, 0px));
   --bc-ring-h: calc(100svh - var(--bc-ring-top));
   /* Whatever height is left after the headline, name, price and buttons. */
   --bc-bar-h: clamp(18rem, calc(var(--bc-ring-h) - 43rem), 44rem);
@@ -368,6 +369,11 @@
   align-items: center;
   justify-content: center;
 }
+/* The second button in a buy row matches the kit's Add to cart: one height (4.8rem), one label size. */
+.bc-ring__ctas > .bc-btn,
+.bc-flavour__ctas > .bc-btn {
+  font-size: 1.5rem;
+}
 .bc-ring__soon-note {
   margin: 0.6rem 0 0;
   padding: 0.8rem 1.8rem;
@@ -639,6 +645,8 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  /* A shade deeper than the ink: small capitals on the coloured cards need 4.5:1. */
+  color: color-mix(in srgb, currentColor 75%, #000);
 }
 
 @media (min-width: 750px) {
@@ -1129,6 +1137,12 @@ html.bc-intro-playing {
   /* Sized so the whole pack shows without scrolling. */
   --bc-bar-h: clamp(22rem, calc(100svh - 54rem), 44rem);
 }
+/* On a laptop screen the pack gives up a little height so Add to cart sits above the fold. */
+@media (min-width: 750px) {
+  .bc-flavour__grid > .bc-ring--solo {
+    --bc-bar-h: clamp(22rem, calc(100svh - 58rem), 44rem);
+  }
+}
 .bc-flavour__copy--head {
   order: 2;
 }
@@ -1290,8 +1304,10 @@ html.bc-intro-playing {
 .bc-notify__open svg {
   transform-origin: 50% 12%;
 }
-.bc-notify__ok:focus {
-  outline: none;
+.bc-notify__ok:focus-visible {
+  outline: var(--bc-stroke-thick, 0.2rem) solid currentColor;
+  outline-offset: 0.4rem;
+  border-radius: 99rem;
 }
 .bc-notify__field {
   display: flex;

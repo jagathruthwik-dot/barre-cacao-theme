@@ -54,7 +54,7 @@
               <span class="bc-chip">{{ net_qty }}</span>
             {%- endif -%}
           </div>
-          <div class="bc-flavour__ctas">
+          <div class="bc-flavour__ctas" data-bc-sticky-hide>
             {%- render 'bc-buy-form',
               product: bar_product,
               form_id: buy_id,
@@ -66,7 +66,7 @@
               toast_name: section.settings.name
             -%}
             {%- if section.settings.more_label != blank -%}
-              <a href="{{ section.settings.more_href | escape }}" class="bc-btn bc-btn--ghost bc-btn--lg" data-bc-anchor>
+              <a href="{{ section.settings.more_href | escape }}" class="bc-btn bc-btn--ghost" data-bc-anchor>
                 {{- section.settings.more_label | escape -}}
               </a>
             {%- endif -%}
@@ -438,13 +438,13 @@
       "type": "text",
       "id": "notes_heading",
       "label": "Notes heading",
-      "default": "What we're going for"
+      "default": "Tasting notes"
     },
     {
       "type": "text",
       "id": "others_heading",
       "label": "Other bars heading",
-      "default": "Meet the rest"
+      "default": "Meet the other bars"
     }
   ],
   "blocks": [

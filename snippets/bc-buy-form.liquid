@@ -164,7 +164,7 @@
               <span class="ik-atc-l" data-k="soldout">{{ 'products.product.sold_out' | t }}</span>
             </span>
           </button>
-          <span class="ik-sr ik-atc-live" aria-live="polite"></span>
+          <span class="ik-sr ik-atc-live" role="status" aria-live="polite"></span>
         {%- else -%}
         <button
           type="submit"
@@ -186,6 +186,7 @@
           </span>
           <span class="bc-btn__spinner" aria-hidden="true"></span>
         </button>
+        <span class="visually-hidden" role="status" data-bc-buy-status></span>
         {%- endif -%}
         {%- if show_dynamic_checkout and is_available -%}
           <div class="bc-buy__dynamic">{{ form | payment_button }}</div>

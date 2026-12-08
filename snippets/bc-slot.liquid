@@ -14,6 +14,7 @@
   @param {string} [class] - extra classes
   @param {boolean} [decorative] - true = hidden from assistive tech (alt="")
   @param {boolean} [high_priority] - adds fetchpriority="high" (above-the-fold art)
+  @param {boolean} [low_priority] - adds fetchpriority="low" (art that loads early but must not compete)
   @param {string} [asset] - built-in art (theme asset file) shown when no image is picked.
     Raster files named "*-800.*" get a "*-1600.*" srcset partner automatically.
   @param {string} [asset_alt] - alt text for the built-in art
@@ -34,6 +35,8 @@
   assign slot_priority = 'auto'
   if high_priority
     assign slot_priority = 'high'
+  elsif low_priority
+    assign slot_priority = 'low'
   endif
 -%}
 {%- if image != blank -%}

@@ -219,7 +219,7 @@
                   toast_name: bar_name
                 -%}
                 {%- if section.settings.more_label != blank -%}
-                  <a href="{{ bar_product.url }}" class="bc-btn bc-btn--ghost bc-btn--lg bc-ring__more">
+                  <a href="{{ bar_product.url }}" class="bc-btn bc-btn--ghost bc-ring__more">
                     {{- section.settings.more_label | escape -}}
                   </a>
                 {%- endif -%}
@@ -240,7 +240,7 @@
                 <p class="bc-ring__soon-note">{{ block.settings.soon_label | default: 'Coming soon' | escape }}</p>
               {%- endif -%}
               {%- if block.settings.page_url != blank and section.settings.more_label != blank -%}
-                <a href="{{ block.settings.page_url }}" class="bc-btn bc-btn--ghost bc-btn--lg bc-ring__more">
+                <a href="{{ block.settings.page_url }}" class="bc-btn bc-btn--ghost bc-ring__more">
                   {{- section.settings.more_label | escape -}}
                 </a>
               {%- endif -%}

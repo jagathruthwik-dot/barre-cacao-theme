@@ -55,6 +55,7 @@
 .ik-roll-col { overflow: hidden; }
 .ik-roll-strip { display: flex; flex-direction: column; transform: translateY(calc(var(--d) * -1.15em)); transition: transform var(--dur-slow) var(--ease-spring); will-change: transform; }
 .ik-roll-strip > span { display: block; height: 1.15em; text-align: center; }
+.ik-roll-strip.is-rest > span:not(.is-on) { visibility: hidden; }
 
 /* ---------- AddToCartButton ---------- */
 .ik-atc { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); height: 48px; padding: 0 22px 0 18px; border: 0; border-radius: var(--radius-pill); font: 600 15px/20px var(--font-sans); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast); }

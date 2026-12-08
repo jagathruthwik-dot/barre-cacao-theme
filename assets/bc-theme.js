@@ -22,6 +22,7 @@
 
       this.submitButton = this.form.querySelector('button[name="add"]');
       this.errorEl = this.querySelector('.bc-buy__error');
+      this.statusEl = this.querySelector('[data-bc-buy-status]');
       this.qtyInput = this.form.querySelector('.bc-qty__input');
       this.totalEl = this.querySelector('[data-bc-total]');
       this.qtyOut = this.querySelector('[data-bc-qty-out]');
@@ -79,6 +80,7 @@
 
       this.showError('');
       button.setAttribute('aria-disabled', 'true');
+      if (this.statusEl) this.statusEl.textContent = '';
       const kitButton = button.classList.contains('ik-atc') && window.IK ? window.IK.addToCartButton(button) : null;
       if (kitButton) kitButton.busy();
       else button.classList.add('is-loading');
@@ -139,6 +141,7 @@
           }
         });
         drawer.querySelector('#CartDrawer-Overlay')?.addEventListener('click', drawer.close.bind(drawer));
+        if (this.statusEl) this.statusEl.textContent = 'Added to your bag.';
         kitButton?.done();
         document.dispatchEvent(
           new CustomEvent('bc:cart-added', {
