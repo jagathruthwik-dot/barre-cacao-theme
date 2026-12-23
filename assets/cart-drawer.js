@@ -124,6 +124,12 @@ customElements.define('cart-drawer', CartDrawer);
 
 class CartDrawerItems extends CartItems {
   getSectionsToRender() {
+    // On the cart page the same lines are also listed behind the drawer, so draw both from the same answer
+    const cartPageSections = ['main-cart-items', 'main-cart-footer']
+      .map((id) => document.getElementById(id))
+      .filter(Boolean)
+      .map((element) => ({ id: element.id, section: element.dataset.id, selector: '.js-contents' }));
+
     return [
       {
         id: 'CartDrawer',
@@ -135,6 +141,7 @@ class CartDrawerItems extends CartItems {
         section: 'cart-icon-bubble',
         selector: '.shopify-section',
       },
+      ...cartPageSections,
     ];
   }
 }

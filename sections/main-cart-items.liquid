@@ -25,6 +25,13 @@
 
 <script src="{{ 'quantity-popover.js' | asset_url }}" defer="defer"></script>
 
+{%- comment -%} "Continue shopping" opens the bar on sale; the old shop page (/collections/all) is no longer used. {%- endcomment -%}
+{%- liquid
+  assign bc_product = settings.bc_product
+  if bc_product == blank
+    assign bc_product = collections.all.products.first
+  endif
+-%}
 <cart-items
   class="gradient color-{{ section.settings.color_scheme }} isolate{% if cart == empty %} is-empty{% else %} section-{{ section.id }}-padding{% endif %}"
   view-event-payload="{{ cart | standard_event_data: 'view', context: 'page' | escape }}"
@@ -32,14 +39,14 @@
   <div class="page-width">
     <div class="title-wrapper-with-link">
       <h1 class="title title--primary">{{ 'sections.cart.title' | t }}</h1>
-      <a href="{{ routes.all_products_collection_url }}" class="underlined-link">
+      <a href="{{ bc_product.url | default: routes.root_url }}" class="underlined-link">
         {{- 'general.continue_shopping' | t -}}
       </a>
     </div>
 
     <div class="cart__warnings">
       <h1 class="cart__empty-text">{{ 'sections.cart.empty' | t }}</h1>
-      <a href="{{ routes.all_products_collection_url }}" class="button">
+      <a href="{{ bc_product.url | default: routes.root_url }}" class="button">
         {{ 'general.continue_shopping' | t }}
       </a>
 

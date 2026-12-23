@@ -17,6 +17,7 @@
   @param {number} [max_qty] - stepper ceiling (stock caps it further)
   @param {string} [class] - extra classes
   @param {boolean} [kit] - use the Interaction Kit AddToCartButton and QuantityStepper (assets/ik-*.js)
+  @param {boolean} [free_delivery_note] - kit stepper: say how many more bars make delivery free
   @param {string} [toast_name] - short name for the "Added · …" toast (default: the product title)
 {%- enddoc -%}
 {%- liquid
@@ -45,6 +46,10 @@
     assign toast_title = toast_title | append: ' ' | append: toast_qty
   endif
   if v.inventory_management == 'shopify' and v.inventory_policy == 'deny' and v.inventory_quantity > 0
+    # Here stock is what stops the shopper, not the limit, so the stepper says so.
+    if v.inventory_quantity <= qty_max
+      assign max_hint = 'Only ' | append: v.inventory_quantity | append: ' left'
+    endif
     assign qty_max = qty_max | at_most: v.inventory_quantity
   endif
 -%}
@@ -61,7 +66,19 @@
 
       {%- if kit and show_qty and is_available -%}
         {%- comment -%} Interaction Kit QuantityStepper (assets/ik-quantity-stepper.js). {%- endcomment -%}
-        <div class="ik-qty ik-qty-md" data-ik-qty data-min="1" data-max="{{ qty_max }}">
+        <div
+          class="ik-qty ik-qty-md"
+          data-ik-qty
+          data-min="1"
+          data-max="{{ qty_max }}"
+          {% if max_hint %}
+            data-max-hint="{{ max_hint }}"
+          {% endif %}
+          {% if free_delivery_note and settings.bc_free_shipping_threshold > 0 %}
+            data-price="{{ v.price }}"
+            data-free-at="{{ settings.bc_free_shipping_threshold | times: 100 }}"
+          {% endif %}
+        >
           <input class="bc-qty__input" type="hidden" name="quantity" value="1" min="1" max="{{ qty_max }}">
           <div class="ik-qty-box" role="group" aria-label="Quantity">
             <button type="button" class="ik-qty-btn" aria-label="Decrease quantity" aria-disabled="true">

@@ -103,9 +103,13 @@
 .ik-ship-tick { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--success); color: var(--surface); }
 .ik-ship-tick svg { width: 14px; height: 14px; }
 .ik-ship.is-done .ik-ship-msg { color: var(--success); }
-.ik-ship-track { position: relative; height: 8px; border-radius: var(--radius-pill); background: var(--surface-sunk); overflow: hidden; }
-.ik-ship-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent-ink); transition: width var(--dur-slow) var(--ease-spring), background-color var(--dur-base); }
-.ik-ship.is-done .ik-ship-fill { background: var(--success); }
+/* Melted chocolate (the entry screen's browns) sliding along a 14px channel, with a rounded lip in front. */
+.ik-ship-track { position: relative; height: 14px; border-radius: var(--radius-pill); background: var(--surface-sunk); overflow: hidden; }
+.ik-ship-fill { --choc: linear-gradient(180deg, #6a3d2a 0%, #43241a 38%, #2a140d 100%); position: absolute; inset: 0; border-radius: inherit; background: var(--choc); transform: translateX(calc((var(--fill, 0) - 1) * 100%)); transition: transform 1100ms cubic-bezier(0.3, 0.65, 0.2, 1); }
+.ik-ship-fill::before { content: ""; position: absolute; inset: 2px 6px auto; height: 4px; border-radius: inherit; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.2) 30%, rgb(255 255 255 / 0.2) 70%, transparent); filter: blur(1px); }
+.ik-ship-fill::after { content: ""; position: absolute; top: 0; right: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--choc); transform-origin: 0 50%; }
+.ik-ship.is-pouring .ik-ship-fill::after { animation: ik-lip 1100ms var(--ease-in-out); }
+@keyframes ik-lip { 30% { transform: scaleX(1.7); } 75% { transform: scaleX(1.25); } }
 .ik-ship-shine { position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, var(--surface), transparent); opacity: 0.7; animation: ik-shine 900ms var(--ease-in-out) forwards; }
 @keyframes ik-shine { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 
@@ -156,9 +160,33 @@
 .bc-ring .ik-qty-hint {
   color: var(--bc-color-footer-ink-muted);
 }
+/* "2 more for free delivery": sits under the stepper, beside Buy it now, and never widens the stepper. */
+.ik-qty[data-free-at] {
+  gap: 14px;
+}
+.ik-qty[data-free-at] .ik-qty-hint {
+  width: 0;
+  min-width: 100%;
+  font: 500 14px/18px var(--font-sans);
+  text-wrap: balance;
+}
+.ik-qty[data-free-at] .ik-qty-hint b {
+  font-weight: 700;
+  color: var(--ink);
+}
+.ik-qty[data-free-at] .ik-ship-tick {
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+.ik-qty[data-free-at] .ik-ship-tick svg {
+  width: 11px;
+  height: 11px;
+}
 /* Cart drawer: the meter sits under the heading. */
 .bc-cart-meter {
-  padding: 0 2.4rem 1.6rem;
+  padding: 0 0 1.6rem;
 }
 .cart-count-bubble .ik-roll {
   vertical-align: baseline;

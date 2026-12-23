@@ -79,7 +79,7 @@
         "type": "text",
         "id": "bc_ships_within_text",
         "label": "Ships-within line",
-        "default": "Ships within [days] days",
+        "default": "Ships within [days] business days",
         "info": "[days] is replaced with the number above."
       },
       {

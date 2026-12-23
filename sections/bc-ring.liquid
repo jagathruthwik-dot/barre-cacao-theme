@@ -226,7 +226,7 @@
               </div>
             </div>
           {%- else -%}
-            <div class="bc-ring__ctas">
+            <div class="bc-ring__ctas bc-ring__ctas--soon">
               {%- if section.settings.show_notify -%}
                 {%- liquid
                   assign notify_tag = block.settings.notify_tag
@@ -251,26 +251,42 @@
     </div>
 
     {%- if bar_count > 1 -%}
-      <div class="bc-ring__names" data-bc-ring-names aria-hidden="true">
-        {%- for block in section.blocks -%}
-          {%- liquid
-            assign bar_name = block.settings.name
-            if bar_name == blank and block.settings.product != blank
-              assign bar_name = block.settings.product.title
-            endif
-            if bar_name == blank
-              assign bar_name = 'Bar no. ' | append: forloop.index
-            endif
-          -%}
-          <span class="bc-ring__label" data-bc-ring-label data-index="{{ forloop.index0 }}">{{ bar_name | escape }}</span>
-        {%- endfor -%}
+      {%- comment -%} Decoration: only gets the height nothing else needs (bc-ring.css). {%- endcomment -%}
+      <div class="bc-ring__foot" aria-hidden="true">
+        <div class="bc-ring__names" data-bc-ring-names>
+          {%- for block in section.blocks -%}
+            {%- liquid
+              assign bar_name = block.settings.name
+              if bar_name == blank and block.settings.product != blank
+                assign bar_name = block.settings.product.title
+              endif
+              if bar_name == blank
+                assign bar_name = 'Bar no. ' | append: forloop.index
+              endif
+            -%}
+            <span class="bc-ring__label" data-bc-ring-label data-index="{{ forloop.index0 }}">{{ bar_name | escape }}</span>
+          {%- endfor -%}
+        </div>
+        {%- if section.settings.hint != blank -%}
+          <p class="bc-ring__hint">{{ section.settings.hint | escape }}</p>
+        {%- endif -%}
       </div>
-      {%- if section.settings.hint != blank -%}
-        <p class="bc-ring__hint" aria-hidden="true">{{ section.settings.hint | escape }}</p>
-      {%- endif -%}
     {%- endif -%}
   </div>
 </section>
+<script>
+  // Short screens: close the layout up one step at a time (bc-ring.css) and stop as soon as everything fits. If nothing fits,
+  // the page scrolls. Done here so the first paint is already right; bc-ring.js does it again whenever the size changes.
+  window.bcRingFit = function (root) {
+    var pin = root.querySelector('.bc-ring__pin');
+    var screen = parseFloat(getComputedStyle(pin).minHeight);
+    root.classList.remove('is-short', 'is-tiny');
+    ['is-short', 'is-tiny'].forEach(function (step) {
+      if (screen && pin.offsetHeight > screen + 1) root.classList.add(step);
+    });
+  };
+  window.bcRingFit(document.currentScript.previousElementSibling);
+</script>
 <script src="{{ 'bc-ring.js' | asset_url }}" defer="defer"></script>
 {%- if section.settings.show_notify -%}
   {%- comment -%} After bc-ring.js, so a visitor coming back from signing up lands on the same bar. {%- endcomment -%}

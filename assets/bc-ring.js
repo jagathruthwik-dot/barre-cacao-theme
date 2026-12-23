@@ -173,6 +173,7 @@
     }
 
     measure() {
+      window.bcRingFit?.(this.root); // sections/bc-ring.liquid
       const width = this.viewport.clientWidth;
       const barWidth = this.slots[0].offsetWidth || 200;
       this.radius = clamp(width * 0.42, barWidth * 1.5, barWidth * 3.1);
@@ -206,6 +207,27 @@
         this.measure();
         this.onScroll();
         this.render();
+      });
+      // The brand fonts can arrive after the first measure, and lines may break differently.
+      if (document.fonts) {
+        document.fonts.ready.then(() => {
+          this.measure();
+          this.render();
+        });
+      }
+      // A phone's keyboard can shorten the screen: hold the height while someone types, so the email field stays put.
+      this.root.addEventListener('focusin', (event) => {
+        clearTimeout(this.typingTimer);
+        if (event.target.matches('input')) this.root.style.setProperty('--bc-ring-h', getComputedStyle(this.pin).minHeight);
+      });
+      // Let go only once the tap that ended it is over, or the button under the finger moves away before it is pressed.
+      this.root.addEventListener('focusout', () => {
+        clearTimeout(this.typingTimer);
+        this.typingTimer = setTimeout(() => {
+          this.root.style.removeProperty('--bc-ring-h');
+          this.measure();
+          this.render();
+        }, 400);
       });
     }
 

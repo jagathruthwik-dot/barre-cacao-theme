@@ -4,6 +4,8 @@
 
   Markup comes from snippets/bc-buy-form.liquid ([data-ik-qty] with a hidden quantity input).
   Every change fires "ik:qty-change" on the stepper with { value }.
+  setNote(html) keeps a line under the count; the "Up to 10 at a time" message (or data-max-hint,
+  "Only 4 left", when stock is the limit) borrows that line for a moment, then the note comes back.
 */
 (() => {
   const IK = (window.IK = window.IK || {});
@@ -18,6 +20,15 @@
     const max = Number(root.dataset.max) || 10;
     let qty = Math.min(max, Math.max(min, parseInt(input.value, 10) || min));
     const roll = IK.rollingNumber(valEl, { value: qty, animateOnMount: false, live: true });
+    const WARNING_MS = 2400;
+    let note = '';
+    let warning = 0;
+
+    const showNote = () => {
+      clearTimeout(warning);
+      warning = 0;
+      if (hint.innerHTML !== note) hint.innerHTML = note;
+    };
 
     const sync = () => {
       input.value = qty;
@@ -30,11 +41,15 @@
       const next = qty + delta;
       if (next < min || next > max) {
         IK.shake(valEl);
-        hint.textContent = next > max ? root.dataset.maxHint || `Max ${max} per order` : '';
+        showNote();
+        if (next > max) {
+          hint.textContent = root.dataset.maxHint || `Up to ${max} at a time`;
+          if (note) warning = setTimeout(showNote, WARNING_MS);
+        }
         if (IK.sound) IK.sound.play('error');
         return;
       }
-      hint.textContent = '';
+      showNote();
       qty = next;
       roll.set(qty);
       sync();
@@ -48,6 +63,14 @@
     root._ik = {
       get value() {
         return qty;
+      },
+      setNote(html) {
+        // Read back what the browser makes of it, so the comparison in showNote() is like for like.
+        const probe = document.createElement('span');
+        probe.innerHTML = html;
+        if (probe.innerHTML === note) return;
+        note = probe.innerHTML;
+        if (!warning) showNote();
       },
     };
     return root._ik;

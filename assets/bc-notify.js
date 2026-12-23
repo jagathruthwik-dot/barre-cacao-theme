@@ -73,7 +73,11 @@
         if (event.persisted && this.state === 'busy') this.set('open');
       });
       if (document.fonts) document.fonts.ready.then(() => this.fit());
-      window.addEventListener('resize', () => this.fit());
+      window.addEventListener('resize', () => {
+        this.fit();
+        // A phone's keyboard can shorten the page: keep the field and the line under it in view.
+        if (document.activeElement === this.input) form.scrollIntoView({ block: 'nearest' });
+      });
     }
 
     set(state) {
@@ -87,12 +91,22 @@
       this.fit();
     }
 
+    // How wide the open field can get: the whole line, or what the button next to it leaves, so that button
+    // isn't pushed onto a new line.
+    room() {
+      const line = this.form.parentElement;
+      const next = this.form.nextElementSibling?.getBoundingClientRect();
+      if (!next || !next.width || next.top >= this.form.getBoundingClientRect().bottom) return line.clientWidth;
+      const gap = parseFloat(getComputedStyle(line).columnGap) || 0;
+      return Math.floor(line.parentElement.getBoundingClientRect().width - next.width - gap);
+    }
+
     // The pill's width for its state, so it glides from button to field to tick.
     fit() {
       let width;
       if (this.state === 'open' || this.state === 'busy') {
         const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 10;
-        width = Math.min(this.form.parentElement.clientWidth || Infinity, OPEN_REM * rem);
+        width = Math.min(this.room() || Infinity, OPEN_REM * rem);
       } else {
         width = (this.state === 'done' ? this.ok : this.opener).offsetWidth;
       }

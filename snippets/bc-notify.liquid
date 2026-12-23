@@ -13,6 +13,7 @@
   @param {string} [label] - field label for screen readers (default "Email me when <name> lands")
   @param {string} [ok] - what the pill says after signing up (default "You're on the list")
   @param {string} [done] - read out after signing up (default "We'll email you the day <name> lands.")
+  @param {string} [note] - small line under the open field (default "You'll also get our newsletter. Unsubscribe any time.")
 {%- enddoc -%}
 {%- liquid
   assign btn_label = button | default: 'Notify me when it lands'
@@ -25,6 +26,7 @@
   if done_text == blank
     assign done_text = "We'll email you the day " | append: name | append: ' lands.'
   endif
+  assign note_text = note | default: "You'll also get our newsletter. Unsubscribe any time."
 -%}
 {%- form 'customer', id: id, class: 'bc-notify', data-bc-notify: '' -%}
   <input type="hidden" name="contact[tags]" value="newsletter,{{ tag | escape }}">
@@ -62,6 +64,7 @@
         autocapitalize="off"
         spellcheck="false"
         enterkeyhint="send"
+        aria-describedby="{{ id }}-note"
         required
       >
       <button type="submit" class="bc-notify__send">
@@ -80,6 +83,7 @@
       <span>{{ ok_text | escape }}</span>
     </span>
   </div>
+  <span id="{{ id }}-note" class="bc-notify__note">{{ note_text | escape }}</span>
 
   <span class="visually-hidden" aria-live="polite" data-bc-notify-live data-done="{{ ok_text | escape }}. {{ done_text | escape }}"></span>
 {%- endform -%}

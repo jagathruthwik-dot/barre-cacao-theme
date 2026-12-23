@@ -464,7 +464,7 @@
       place();
       menu.open = true;
       html.classList.add('bc-menu-open');
-      requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add('is-open')));
+      requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.toggle('is-open', menu.open)));
     };
     const close = (instant) => {
       menu.classList.remove('is-open');
@@ -490,6 +490,10 @@
       if (!menu.open) return;
       if (window.innerWidth >= 990) close(true);
       else place();
+    });
+    // A tap on the bag, Buy or the blue strip shuts the menu from bc-theme.js. However it shuts, let the page scroll again.
+    menu.addEventListener('toggle', () => {
+      if (!menu.open) close(true);
     });
     // Coming back with the browser's Back button: never land on an open menu.
     window.addEventListener('pageshow', () => close(true));

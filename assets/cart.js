@@ -12,17 +12,82 @@ class CartRemoveButton extends HTMLElement {
 
 customElements.define('cart-remove-button', CartRemoveButton);
 
+// Quantities the shopper has changed and Shopify has not saved yet, by line key. The cart page and the bag drawer share
+// them, so a change made in one list also counts when Check out is pressed in the other.
+const unsavedQuantities = new Map();
+
+// Each line waits on its own before a change is sent, or a quick change to a second line would cancel the one to the
+// first. Shared as well, so that a list that has been redrawn since cannot bring back an older number.
+const changeTimers = {};
+
+// Changes that never reached Shopify because the connection dropped. They count until the bag is next drawn from Shopify,
+// or an old number would come back over a bag that has been changed since.
+const failedChanges = new Set();
+const dropFailedChanges = () => {
+  failedChanges.forEach((lineKey) => unsavedQuantities.delete(lineKey));
+  failedChanges.clear();
+};
+
+// Reads the number as validateQuantity does. An empty box or a number below 0 is no change, so it is never sent.
+const noteQuantity = (input) => {
+  const quantity = parseInt(input.value);
+  const isValid = quantity >= 0;
+  failedChanges.delete(input.dataset.quantityLineKey);
+  if (isValid) unsavedQuantities.set(input.dataset.quantityLineKey, quantity);
+  else unsavedQuantities.delete(input.dataset.quantityLineKey);
+  return isValid;
+};
+
+// Every quantity box shows what Check out charges for: the shopper's number while it is unsaved, otherwise Shopify's.
+const showQuantities = () => {
+  document.querySelectorAll('[data-quantity-line-key]').forEach((input) => {
+    if (input === document.activeElement) return; // may be typing in it
+    input.value = unsavedQuantities.get(input.dataset.quantityLineKey) ?? input.getAttribute('value');
+  });
+};
+
+// Changes and redraws of the lists wait for each other. Shopify can lose one of two changes sent at the same moment, and
+// an answer that arrives late would draw old numbers over newer ones.
+let lastCartRequest = Promise.resolve();
+
+// Check out posts every box of its own list, and Shopify saves those numbers first. A list can be out of date (the bag
+// was changed in another tab, or the browser put old numbers back), so send only the changes that are not saved yet.
+document.addEventListener('formdata', ({ formData }) => {
+  if (!formData.has('updates[]')) return;
+  formData.delete('updates[]');
+
+  const typing = document.activeElement?.closest('[data-quantity-line-key]');
+  if (typing && typing.value !== typing.getAttribute('value')) noteQuantity(typing);
+
+  unsavedQuantities.forEach((quantity, lineKey) => formData.append(`updates[${lineKey}]`, quantity));
+});
+
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) unsavedQuantities.clear();
+  // On Back and on reload the browser can put the numbers of an earlier visit in the boxes
+  showQuantities();
+
+  // A page shown again with Back can be as old as the moment it was left
+  if (event.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+    document.querySelector('cart-drawer-items, cart-items')?.refresh();
+  }
+});
+
 class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement) {
   constructor() {
     super();
-    this.lineItemStatusElement =
-      document.getElementById('shopping-cart-line-item-status') || document.getElementById('CartDrawer-LineItemStatus');
+    this.lineItemStatusElement = this.querySelector('#shopping-cart-line-item-status, #CartDrawer-LineItemStatus');
 
-    const debouncedOnChange = debounce((event) => {
-      this.onChange(event);
-    }, ON_CHANGE_DEBOUNCE_TIMER);
+    this.addEventListener('change', (event) => {
+      const lineKey = event.target.dataset.quantityLineKey;
+      if (!lineKey) return;
 
-    this.addEventListener('change', debouncedOnChange.bind(this));
+      // What cannot be a quantity stays in its box, for validateQuantity to explain
+      if (noteQuantity(event.target)) showQuantities();
+
+      clearTimeout(changeTimers[lineKey]);
+      changeTimers[lineKey] = setTimeout(() => this.onChange(event), ON_CHANGE_DEBOUNCE_TIMER);
+    });
   }
 
   cartUpdateUnsubscriber = undefined;
@@ -64,9 +129,17 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     }
   }
 
+  // On the cart page the same lines are listed twice, on the page and in the drawer: look in the list the shopper used.
+  // The drawer's list is itself replaced when it is redrawn, so find the one that is there now.
+  find(selector) {
+    return document.querySelector(this.localName).querySelector(selector);
+  }
+
   resetQuantityInput(id) {
-    const input = this.querySelector(`#Quantity-${id}`);
+    const input = this.find(`#Quantity-${id}, #Drawer-quantity-${id}`);
+    unsavedQuantities.delete(input.dataset.quantityLineKey);
     input.value = input.getAttribute('value');
+    showQuantities(); // the other list shows the same line
     this.isEnterPressed = false;
   }
 
@@ -110,8 +183,10 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
   }
 
   onCartUpdate() {
+    dropFailedChanges();
     if (this.tagName === 'CART-DRAWER-ITEMS') {
-      return fetch(`${routes.cart_url}?section_id=cart-drawer`)
+      lastCartRequest = lastCartRequest
+        .then(() => fetch(`${routes.cart_url}?section_id=cart-drawer`))
         .then((response) => response.text())
         .then((responseText) => {
           const html = new DOMParser().parseFromString(responseText, 'text/html');
@@ -123,22 +198,32 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
               targetElement.replaceWith(sourceElement);
             }
           }
+          showQuantities();
         })
         .catch((e) => {
           console.error(e);
         });
+      return lastCartRequest;
     } else {
-      return fetch(`${routes.cart_url}?section_id=main-cart-items`)
-        .then((response) => response.text())
-        .then((responseText) => {
-          const html = new DOMParser().parseFromString(responseText, 'text/html');
-          const sourceQty = html.querySelector('cart-items');
-          this.innerHTML = sourceQty.innerHTML;
-        })
-        .catch((e) => {
-          console.error(e);
-        });
+      // Whatever changed the bag has drawn it in the drawer. The page still needs its lines, subtotal and is-empty.
+      return this.refresh(this.getSectionsToRender().filter((section) => section.id.startsWith('main-cart-')));
     }
+  }
+
+  // Draws the bag as Shopify has it now
+  refresh(sectionsToRender = this.getSectionsToRender()) {
+    lastCartRequest = lastCartRequest
+      .then(() => this.fetchSections(sectionsToRender))
+      .then((sections) => this.renderSections(sectionsToRender, sections))
+      .catch((e) => {
+        console.error(e);
+      });
+    return lastCartRequest;
+  }
+
+  fetchSections(sectionsToRender) {
+    const sections = sectionsToRender.map((section) => section.section).join(',');
+    return fetch(`${routes.cart_url}?sections=${sections}`, { cache: 'no-store' }).then((response) => response.json());
   }
 
   getSectionsToRender() {
@@ -163,6 +248,10 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
         section: document.getElementById('main-cart-footer').dataset.id,
         selector: '.js-contents',
       },
+      // The drawer lists the same lines. Drawn from the same answer, it cannot be left with old numbers.
+      ...(document.getElementById('CartDrawer')
+        ? [{ id: 'CartDrawer', section: 'cart-drawer', selector: '.drawer__inner' }]
+        : []),
     ];
   }
 
@@ -173,7 +262,9 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     this.enableLoading(line);
 
     const action = quantity === 0 ? 'remove' : 'update';
-    const quantityInput = this.querySelector(`#Quantity-${line}`) || this.querySelector(`#Drawer-quantity-${line}`);
+    const quantityInput =
+      event.target.closest('[data-quantity-line-key]') ||
+      this.querySelector(`#Quantity-${line}, #Drawer-quantity-${line}`);
     const lineVariantId = variantId || quantityInput?.dataset.quantityVariantId;
     const lineKey = quantityInput?.dataset.quantityLineKey;
     const linesUpdateDeferred = this.createCartLinesUpdateEvent(action, lineVariantId, quantity, lineKey);
@@ -182,13 +273,25 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     const sectionsToRender = this.getSectionsToRender();
 
     const body = JSON.stringify({
-      line,
+      id: lineKey,
       quantity,
       sections: sectionsToRender.map((section) => section.section),
       sections_url: window.location.pathname,
     });
 
-    fetch(`${routes.cart_change_url}`, { ...fetchConfig(), ...{ body } })
+    if (eventTarget === 'clear') {
+      unsavedQuantities.set(lineKey, quantity);
+      failedChanges.delete(lineKey);
+      clearTimeout(changeTimers[lineKey]); // a change made just before must not follow the removal
+    }
+    const render = (sections) => {
+      // Saved now, unless the shopper has changed it again in the meantime
+      if (unsavedQuantities.get(lineKey) === quantity) unsavedQuantities.delete(lineKey);
+      this.renderSections(sectionsToRender, sections, line, name);
+    };
+
+    lastCartRequest = lastCartRequest
+      .then(() => fetch(`${routes.cart_change_url}`, { ...fetchConfig(), ...{ body } }))
       .then((response) => {
         return response.text();
       })
@@ -198,40 +301,26 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
         if (parsedState.errors) {
           this.dispatchCartErrorEvent(parsedState.errors, 'INVALID');
           linesUpdateDeferred?.reject(new Error(parsedState.errors));
-        } else {
-          this.resolveCartLinesUpdate(linesUpdateDeferred, parsedState);
+          // Shopify can refuse a number and still change the bag (60 with 50 in stock leaves 50 in it): draw what it has
+          return this.fetchSections(sectionsToRender).then((sections) => ({ ...parsedState, sections }));
         }
 
+        this.resolveCartLinesUpdate(linesUpdateDeferred, parsedState);
+        return parsedState;
+      })
+      .then((parsedState) => {
         CartPerformance.measure(`${eventTarget}:paint-updated-sections`, () => {
-          const quantityElement =
-            document.getElementById(`Quantity-${line}`) || document.getElementById(`Drawer-quantity-${line}`);
-          const items = document.querySelectorAll('.cart-item');
+          const items = document.querySelectorAll(`${this.localName} .cart-item`);
+          render(parsedState.sections);
 
           if (parsedState.errors) {
-            quantityElement.value = quantityElement.getAttribute('value');
             this.updateLiveRegions(line, parsedState.errors);
             return;
           }
 
-          this.classList.toggle('is-empty', parsedState.item_count === 0);
-          const cartDrawerWrapper = document.querySelector('cart-drawer');
-          const cartFooter = document.getElementById('main-cart-footer');
-
-          if (cartFooter) cartFooter.classList.toggle('is-empty', parsedState.item_count === 0);
-          if (cartDrawerWrapper) cartDrawerWrapper.classList.toggle('is-empty', parsedState.item_count === 0);
-
-          sectionsToRender.forEach((section) => {
-            const elementToReplace =
-              document.getElementById(section.id).querySelector(section.selector) ||
-              document.getElementById(section.id);
-            elementToReplace.innerHTML = this.getSectionInnerHTML(
-              parsedState.sections[section.section],
-              section.selector
-            );
-          });
-          const updatedValue = parsedState.items[line - 1] ? parsedState.items[line - 1].quantity : undefined;
+          const updatedValue = parsedState.items.find((item) => item.key === lineKey)?.quantity;
           let message = '';
-          if (items.length === parsedState.items.length && updatedValue !== parseInt(quantityElement.value)) {
+          if (items.length === parsedState.items.length && updatedValue !== quantity) {
             if (typeof updatedValue === 'undefined') {
               message = window.cartStrings.error;
             } else {
@@ -239,25 +328,22 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
             }
           }
           this.updateLiveRegions(line, message);
-
-          const lineItem =
-            document.getElementById(`CartItem-${line}`) || document.getElementById(`CartDrawer-Item-${line}`);
-          if (lineItem && lineItem.querySelector(`[name="${name}"]`)) {
-            cartDrawerWrapper
-              ? trapFocus(cartDrawerWrapper, lineItem.querySelector(`[name="${name}"]`))
-              : lineItem.querySelector(`[name="${name}"]`).focus();
-          } else if (parsedState.item_count === 0 && cartDrawerWrapper?.querySelector('.drawer__inner-empty')) {
-            trapFocus(cartDrawerWrapper.querySelector('.drawer__inner-empty'), cartDrawerWrapper.querySelector('a'));
-          } else if (document.querySelector('.cart-item') && cartDrawerWrapper) {
-            trapFocus(cartDrawerWrapper, document.querySelector('.cart-item__name'));
-          }
         });
 
         publish(PUB_SUB_EVENTS.cartUpdate, { source: 'cart-items', cartData: parsedState, variantId: variantId });
       })
-      .catch((e) => {
+      .catch(async (e) => {
+        // The change may or may not have reached Shopify, so draw what the bag holds. If Shopify cannot be reached at all,
+        // the shopper's number stays in both lists, and Check out sends it.
+        await this.fetchSections(sectionsToRender)
+          .then(render)
+          .catch(() => {
+            if (unsavedQuantities.get(lineKey) === quantity) failedChanges.add(lineKey);
+            showQuantities();
+          });
+
         this.querySelectorAll('.loading__spinner').forEach((overlay) => overlay.classList.add('hidden'));
-        const errors = document.getElementById('cart-errors') || document.getElementById('CartDrawer-CartErrors');
+        const errors = this.find('#CartDrawer-CartErrors') || document.getElementById('cart-errors');
         if (errors) errors.textContent = window.cartStrings.error;
         this.dispatchCartErrorEvent(window.cartStrings.error, 'SERVICE_UNAVAILABLE');
         linesUpdateDeferred?.reject(e);
@@ -266,6 +352,52 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
         this.disableLoading(line);
         CartPerformance.measureFromMarker(`${eventTarget}:user-action`, cartPerformanceUpdateMarker);
       });
+  }
+
+  renderSections(sectionsToRender, sections, line, name) {
+    const focused = document.activeElement;
+
+    sectionsToRender.forEach((section) => {
+      const source = this.getSectionDOM(sections[section.section], section.selector);
+      const elementToReplace =
+        document.getElementById(section.id).querySelector(section.selector) || document.getElementById(section.id);
+      elementToReplace.innerHTML = source.innerHTML;
+
+      // The element around it carries is-empty, and the spacing that a page loaded with an empty bag does not have yet
+      const wrapper = 'cart-items, cart-drawer, #main-cart-footer';
+      if (source.closest(wrapper)) {
+        elementToReplace.closest(wrapper).classList.remove('is-empty');
+        elementToReplace.closest(wrapper).classList.add(...source.closest(wrapper).classList);
+      }
+    });
+
+    // The page's Check out button is not redrawn, and it is switched off on a page loaded with an empty bag
+    const checkout = document.getElementById('checkout');
+    if (checkout) checkout.disabled = document.getElementById('main-cart-footer').classList.contains('is-empty');
+
+    dropFailedChanges();
+    showQuantities();
+    this.restoreFocus(
+      focused,
+      this.find(`#CartItem-${line} [name="${name}"], #CartDrawer-Item-${line} [name="${name}"]`)
+    );
+  }
+
+  // Redrawing takes away the control the keyboard was on. Go back to where the shopper is now, or else to the control they
+  // used, without leaving an open drawer and without going into a closed one.
+  restoreFocus(focused, control) {
+    const cartDrawer = document.querySelector('cart-drawer.active');
+    let target = focused.isConnected ? focused : document.getElementById(focused.id);
+    if (!target || target === document.body) target = control;
+
+    if (cartDrawer) {
+      trapFocus(
+        cartDrawer.querySelector('.drawer__inner-empty') || cartDrawer,
+        target || cartDrawer.querySelector('.drawer__inner-empty a, .cart-item__name')
+      );
+    } else if (target !== focused) {
+      target?.focus();
+    }
   }
 
   createCartLinesUpdateEvent(action, variantId, quantity, lineKey) {
@@ -302,14 +434,12 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
   }
 
   updateLiveRegions(line, message) {
-    const lineItemError =
-      document.getElementById(`Line-item-error-${line}`) || document.getElementById(`CartDrawer-LineItemError-${line}`);
+    const lineItemError = this.find(`#Line-item-error-${line}, #CartDrawer-LineItemError-${line}`);
     if (lineItemError) lineItemError.querySelector('.cart-item__error-text').textContent = message;
 
     this.lineItemStatusElement.setAttribute('aria-hidden', true);
 
-    const cartStatus =
-      document.getElementById('cart-live-region-text') || document.getElementById('CartDrawer-LiveRegionText');
+    const cartStatus = this.find('#cart-live-region-text, #CartDrawer-LiveRegionText');
     cartStatus.setAttribute('aria-hidden', false);
 
     setTimeout(() => {
@@ -317,12 +447,12 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
     }, 1000);
   }
 
-  getSectionInnerHTML(html, selector) {
-    return new DOMParser().parseFromString(html, 'text/html').querySelector(selector).innerHTML;
+  getSectionDOM(html, selector) {
+    return new DOMParser().parseFromString(html, 'text/html').querySelector(selector);
   }
 
   enableLoading(line) {
-    const mainCartItems = document.getElementById('main-cart-items') || document.getElementById('CartDrawer-CartItems');
+    const mainCartItems = this.find('#main-cart-items, #CartDrawer-CartItems');
     mainCartItems.classList.add('cart__items--disabled');
 
     const cartItemElements = this.querySelectorAll(`#CartItem-${line} .loading__spinner`);
@@ -330,12 +460,13 @@ class CartItems extends window.StandardEvents.createViewEventElement(HTMLElement
 
     [...cartItemElements, ...cartDrawerItemElements].forEach((overlay) => overlay.classList.remove('hidden'));
 
-    document.activeElement.blur();
+    // Not if the shopper has already moved on, for example to Check out
+    if (this.contains(document.activeElement)) document.activeElement.blur();
     this.lineItemStatusElement.setAttribute('aria-hidden', false);
   }
 
   disableLoading(line) {
-    const mainCartItems = document.getElementById('main-cart-items') || document.getElementById('CartDrawer-CartItems');
+    const mainCartItems = this.find('#main-cart-items, #CartDrawer-CartItems');
     mainCartItems.classList.remove('cart__items--disabled');
 
     const cartItemElements = this.querySelectorAll(`#CartItem-${line} .loading__spinner`);

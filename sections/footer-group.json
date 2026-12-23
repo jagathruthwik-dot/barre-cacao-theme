@@ -18,14 +18,14 @@
           "type": "link",
           "settings": {
             "label": "Shop",
-            "href": "/#buy"
+            "href": "/products/70-dark-chocolate-with-hazelnuts"
           }
         },
         "link_2": {
           "type": "link",
           "settings": {
             "label": "FAQ",
-            "href": "/#faq"
+            "href": "/pages/faqs"
           }
         },
         "link_3": {

@@ -1,15 +1,18 @@
 /*
   Interaction Kit: FreeShippingMeter (plain-JS port of components/src/FreeShippingMeter.jsx).
-  "Add ₹249 more for free delivery" with a bar that fills as the cart grows. The remaining
-  amount rolls; crossing the line sweeps a shine and swaps to a tick.
+  "Add ₹249 more for free delivery" with a bar that fills with melted chocolate as the cart
+  grows. The remaining amount rolls; crossing the line sweeps a shine and swaps to a tick.
 
   The cart drawer is re-rendered by Shopify on every change, so the meter remembers the last
-  subtotal it showed and animates from there each time it is drawn again.
+  subtotal the shopper saw and pours from there each time it is drawn again. Adding a bar does
+  not open the bag, so a change made while it is closed waits and pours once it has slid open.
   Markup: <div data-ik-ship data-subtotal="498" data-threshold="747"></div>
 */
 (() => {
   const IK = (window.IK = window.IK || {});
-  let lastSubtotal = null;
+  const OPEN_MS = 320; // the drawer's slide-in
+  const POUR_MS = 1200; // matches the fill's transition in ik-kit.css
+  let lastSubtotal = null; // what the shopper last saw
 
   IK.freeShippingMeter = (el, { unlockedLabel = 'Free delivery unlocked' } = {}) => {
     if (el._ik) return el._ik;
@@ -33,7 +36,7 @@
       const left = Math.max(0, threshold - value);
       const done = left <= 0;
       el.classList.toggle('is-done', done);
-      fill.style.width = `${ratio * 100}%`;
+      fill.style.setProperty('--fill', ratio);
       track.setAttribute('aria-valuenow', Math.min(value, threshold));
       track.setAttribute('aria-valuetext', done ? unlockedLabel : `${IK.formatMoney(left)} to go`);
       if (done) {
@@ -61,14 +64,35 @@
 
     // Paint where the shopper last saw it, then move to the new subtotal.
     const startedDone = draw(from, true);
-    if (from !== subtotal) requestAnimationFrame(() => requestAnimationFrame(() => draw(subtotal, startedDone)));
-    lastSubtotal = subtotal;
+    const pour = () => {
+      lastSubtotal = subtotal;
+      el.classList.add('is-pouring');
+      draw(subtotal, startedDone);
+      setTimeout(() => el.classList.remove('is-pouring'), POUR_MS);
+    };
+    const drawer = el.closest('cart-drawer');
+    const isOpen = () => !drawer || drawer.classList.contains('active');
+    if (from === subtotal) {
+      lastSubtotal = subtotal;
+    } else if (isOpen()) {
+      requestAnimationFrame(() => requestAnimationFrame(pour));
+    } else {
+      const watcher = new MutationObserver(() => {
+        // Drawn again since (another bar was added): the newer meter takes over.
+        if (!el.isConnected) watcher.disconnect();
+        else if (isOpen()) {
+          watcher.disconnect();
+          setTimeout(() => el.isConnected && pour(), OPEN_MS);
+        }
+      });
+      watcher.observe(drawer, { attributes: true, attributeFilter: ['class'] });
+    }
     el._ik = true;
     return el._ik;
   };
 
-  /** Tell the meter what the shopper last saw (e.g. 0 for an empty bag) so its first draw animates from there. */
+  /** Tell the meter what the shopper last saw (0 for an empty bag) so its next draw pours from there. */
   IK.freeShippingMeter.seed = (subtotal) => {
-    if (lastSubtotal === null) lastSubtotal = subtotal;
+    lastSubtotal = subtotal;
   };
 })();
